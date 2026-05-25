@@ -1,0 +1,2938 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formation AWS SDK v2 + Spring Boot — Utopios</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@300;400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAF7;
+    --bg-card: #FFFFFF;
+    --ink: #14161A;
+    --ink-soft: #4A5060;
+    --ink-muted: #8A8F9C;
+    --line: #E8E6DF;
+    --line-strong: #D4D0C5;
+    --accent: #FF6B35;
+    --accent-soft: #FFE8DE;
+    --aws: #FF9900;
+    --aws-dark: #232F3E;
+    --spring: #6DB33F;
+    --spring-soft: #E8F3DC;
+    --code-bg: #1B1D23;
+    --code-ink: #E6E6E6;
+    --code-key: #FF8B65;
+    --code-str: #C3E88D;
+    --code-cmt: #6A737D;
+    --code-fn: #82AAFF;
+    --code-cls: #FFCB6B;
+    --info: #2563EB;
+    --info-soft: #DCE7FF;
+    --warn: #B45309;
+    --warn-soft: #FEF3C7;
+    --ok: #047857;
+    --ok-soft: #D1FAE5;
+    --err: #B91C1C;
+    --err-soft: #FEE2E2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Manrope', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .deck { width: 100vw; height: 100vh; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 56px 72px 80px;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transform: translateX(40px);
+    transition: opacity .45s ease, transform .55s cubic-bezier(.6,.05,.2,1);
+    overflow-y: auto;
+  }
+  .slide.active { opacity: 1; pointer-events: all; transform: translateX(0); }
+  .slide.out { opacity: 0; transform: translateX(-40px); }
+
+  /* Header bar */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 18px; margin-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 28px; height: 28px;
+    background: var(--ink);
+    border-radius: 6px;
+    display: grid; place-items: center;
+    color: var(--bg); font-weight: 800; font-size: 13px;
+    font-family: 'Fraunces', serif;
+  }
+  .brand-name {
+    font-weight: 700; font-size: 14px; letter-spacing: .5px;
+  }
+  .brand-name span { color: var(--ink-muted); font-weight: 400; }
+  .top-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-muted);
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  /* Page numbering */
+  .footer {
+    position: absolute; bottom: 24px; left: 72px; right: 72px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--ink-muted);
+    letter-spacing: 1px;
+  }
+  .footer .pn { display: flex; align-items: center; gap: 8px; }
+  .footer .pn-dot { width: 4px; height: 4px; background: var(--accent); border-radius: 50%; }
+
+  /* Typography */
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::before {
+    content: ''; width: 24px; height: 1px; background: var(--accent);
+  }
+  h1.title {
+    font-family: 'Fraunces', serif;
+    font-weight: 600; font-size: 56px; line-height: 1.05;
+    letter-spacing: -1.2px; margin-bottom: 12px;
+  }
+  h1.title em { font-style: italic; color: var(--accent); font-weight: 400; }
+  h2.head {
+    font-family: 'Fraunces', serif;
+    font-weight: 600; font-size: 38px; line-height: 1.1;
+    letter-spacing: -.8px; margin-bottom: 8px;
+  }
+  h2.head em { font-style: italic; color: var(--accent); font-weight: 400; }
+  .sub {
+    font-size: 16px; color: var(--ink-soft); margin-bottom: 28px;
+    max-width: 880px; line-height: 1.5;
+  }
+  p { line-height: 1.55; color: var(--ink-soft); }
+
+  /* Code blocks */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 10px;
+    padding: 18px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    overflow-x: auto;
+    border: 1px solid #2A2D36;
+  }
+  pre .k { color: var(--code-key); }
+  pre .s { color: var(--code-str); }
+  pre .c { color: var(--code-cmt); font-style: italic; }
+  pre .f { color: var(--code-fn); }
+  pre .t { color: var(--code-cls); }
+  code.inline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .88em;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  /* Cards */
+  .grid { display: grid; gap: 18px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+  .card-h {
+    font-family: 'Fraunces', serif;
+    font-size: 19px; font-weight: 600;
+    margin-bottom: 8px; color: var(--ink);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-h .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    background: var(--accent-soft);
+    padding: 3px 8px; border-radius: 4px;
+    font-weight: 600;
+  }
+  .card p { font-size: 14px; }
+  .card.accent { border-color: var(--accent); background: var(--accent-soft); }
+  .card.aws { border-left: 3px solid var(--aws); }
+  .card.spring { border-left: 3px solid var(--spring); }
+
+  /* Lists */
+  ul.bullets { list-style: none; }
+  ul.bullets li {
+    position: relative; padding-left: 22px;
+    margin-bottom: 8px; font-size: 14.5px;
+    line-height: 1.55; color: var(--ink-soft);
+  }
+  ul.bullets li::before {
+    content: ''; position: absolute; left: 2px; top: 9px;
+    width: 6px; height: 6px; background: var(--accent);
+    border-radius: 50%;
+  }
+  ul.bullets li strong { color: var(--ink); }
+  ul.checks li::before {
+    content: '✓'; background: transparent; color: var(--ok);
+    font-weight: 700; top: 0; width: auto; height: auto;
+    font-size: 14px;
+  }
+  ul.crosses li::before {
+    content: '✗'; background: transparent; color: var(--err);
+    font-weight: 700; top: 0; width: auto; height: auto;
+    font-size: 14px;
+  }
+
+  /* Tags */
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px; letter-spacing: .5px;
+    padding: 4px 9px; border-radius: 4px;
+    background: var(--bg); border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+  }
+  .tag.aws { background: #FFF4E0; border-color: #FFE4B0; color: #8A5A00; }
+  .tag.spring { background: var(--spring-soft); border-color: #C5E1A0; color: #3F6E1F; }
+  .tag.info { background: var(--info-soft); border-color: #B8CDF5; color: var(--info); }
+  .tag.warn { background: var(--warn-soft); border-color: #FCD34D; color: var(--warn); }
+
+  /* Callouts */
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 14px 18px; border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+  }
+  .callout.info { border-color: var(--info); background: var(--info-soft); }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .callout.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .callout-title {
+    font-weight: 700; font-size: 12px; letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 4px;
+    color: var(--accent);
+  }
+  .callout.info .callout-title { color: var(--info); }
+  .callout.warn .callout-title { color: var(--warn); }
+  .callout.ok .callout-title { color: var(--ok); }
+  .callout p { color: var(--ink); font-size: 14px; }
+
+  /* Two-column layout for code + explanation */
+  .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
+  .split-3070 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: start; }
+
+  /* Navigation */
+  .nav {
+    position: fixed; bottom: 16px; right: 24px;
+    display: flex; gap: 6px; z-index: 100;
+  }
+  .nav button {
+    width: 32px; height: 32px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-card);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink-soft);
+    transition: all .2s;
+  }
+  .nav button:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* Cover slide special */
+  .cover {
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 20%, rgba(255,107,53,.08), transparent 60%),
+      radial-gradient(ellipse 50% 60% at 20% 80%, rgba(109,179,63,.06), transparent 60%),
+      var(--bg);
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 72px 80px;
+  }
+  .cover-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .cover h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 96px; font-weight: 600; line-height: .95;
+    letter-spacing: -3px; max-width: 1100px;
+  }
+  .cover h1 em { font-style: italic; color: var(--accent); font-weight: 400; }
+  .cover-sub {
+    font-size: 19px; color: var(--ink-soft); max-width: 720px;
+    margin-top: 24px; line-height: 1.5;
+  }
+  .cover-meta {
+    display: flex; gap: 48px; padding-top: 24px;
+    border-top: 1px solid var(--line); font-size: 13px;
+  }
+  .cover-meta div { display: flex; flex-direction: column; gap: 4px; }
+  .cover-meta .label { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-muted); }
+  .cover-meta .value { font-weight: 600; color: var(--ink); }
+
+  /* Diagram styles */
+  .arch {
+    display: grid; gap: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px;
+  }
+  .arch-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .arch-node {
+    flex: 1; background: var(--bg); border: 1px solid var(--line-strong);
+    border-radius: 8px; padding: 14px;
+    text-align: center;
+  }
+  .arch-node.spring { border-color: var(--spring); background: var(--spring-soft); }
+  .arch-node.aws { border-color: var(--aws); background: #FFF4E0; }
+  .arch-node-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .arch-node-sub { font-size: 11.5px; color: var(--ink-muted); font-family: 'JetBrains Mono', monospace; }
+  .arch-arrow {
+    flex: 0 0 40px;
+    color: var(--ink-muted);
+    font-size: 22px;
+    text-align: center;
+  }
+
+  /* Table */
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.cmp th, table.cmp td {
+    text-align: left; padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  table.cmp th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--ink-muted);
+    font-weight: 500; border-bottom: 1px solid var(--line-strong);
+  }
+  table.cmp td strong { color: var(--ink); }
+  table.cmp tr:hover td { background: var(--bg); }
+
+  /* Big number cards */
+  .stat {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 20px;
+  }
+  .stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 44px; font-weight: 600; letter-spacing: -1.5px;
+    color: var(--accent); line-height: 1;
+  }
+  .stat-lbl {
+    font-size: 12.5px; color: var(--ink-soft); margin-top: 6px;
+    line-height: 1.4;
+  }
+
+  /* TOC */
+  .toc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 36px; margin-top: 12px; }
+  .toc-item {
+    display: flex; align-items: baseline; gap: 14px;
+    padding: 8px 0; border-bottom: 1px dotted var(--line);
+  }
+  .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent); font-weight: 600;
+    min-width: 28px;
+  }
+  .toc-title { flex: 1; font-size: 14px; font-weight: 500; color: var(--ink); }
+  .toc-page { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-muted); }
+
+  /* Section divider slide */
+  .section-divider {
+    background: var(--ink);
+    color: var(--bg);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 72px 80px;
+  }
+  .section-divider .top { border-bottom-color: rgba(255,255,255,.1); }
+  .section-divider .brand-mark { background: var(--accent); color: var(--bg); }
+  .section-divider .top-meta { color: rgba(255,255,255,.5); }
+  .section-divider .eyebrow { color: var(--accent); }
+  .section-divider h1.title { color: var(--bg); font-size: 80px; }
+  .section-divider h1.title em { color: var(--accent); }
+  .section-divider .sub { color: rgba(255,255,255,.7); font-size: 18px; }
+  .section-divider .footer { color: rgba(255,255,255,.4); }
+
+  /* Scrollbar */
+  .slide::-webkit-scrollbar { width: 6px; }
+  .slide::-webkit-scrollbar-track { background: transparent; }
+  .slide::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+  pre::-webkit-scrollbar { height: 6px; }
+  pre::-webkit-scrollbar-thumb { background: #3A3D46; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- SLIDE 1: COVER -->
+<section class="slide cover active">
+  <div>
+    <div class="cover-tag">Utopios · Formation Cloud Java · 2026</div>
+  </div>
+  <div>
+    <h1>AWS SDK v2<br>avec <em>Spring Boot</em></h1>
+    <p class="cover-sub">Intégrer les services AWS dans une application Spring Boot moderne — de la théorie du SDK aux cas d'usage S3, DynamoDB, SQS, SNS et Lambda en production.</p>
+  </div>
+  <div class="cover-meta">
+    <div><span class="label">Module</span><span class="value">Cloud Java / 48 slides</span></div>
+    <div><span class="label">Niveau</span><span class="value">Intermédiaire / Avancé</span></div>
+    <div><span class="label">Stack</span><span class="value">Java 21 · Spring Boot 3.x · SDK v2.x</span></div>
+    <div><span class="label">Auteur</span><span class="value">Utopios — MA-IT Consulting</span></div>
+  </div>
+</section>
+
+<!-- SLIDE 2: SOMMAIRE -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Sommaire</div>
+  </div>
+  <div class="eyebrow">Plan du module</div>
+  <h2 class="head">Au programme — <em>de la théorie à la pratique</em></h2>
+  <p class="sub">Le support couvre d'abord les fondamentaux du SDK AWS v2 (architecture, authentification, clients, async, gestion d'erreurs) puis enchaîne sur cinq familles de services avec des cas d'usage progressifs.</p>
+
+  <div class="toc">
+    <div class="toc-item"><span class="toc-num">01</span><span class="toc-title">Introduction & positionnement du SDK</span><span class="toc-page">p. 03–04</span></div>
+    <div class="toc-item"><span class="toc-num">02</span><span class="toc-title">Architecture du SDK v2</span><span class="toc-page">p. 05–07</span></div>
+    <div class="toc-item"><span class="toc-num">03</span><span class="toc-title">Authentification & credentials</span><span class="toc-page">p. 08–10</span></div>
+    <div class="toc-item"><span class="toc-num">04</span><span class="toc-title">Clients : sync, async, builders</span><span class="toc-page">p. 11–13</span></div>
+    <div class="toc-item"><span class="toc-num">05</span><span class="toc-title">Erreurs, retries, pagination</span><span class="toc-page">p. 14–15</span></div>
+    <div class="toc-item"><span class="toc-num">06</span><span class="toc-title">S3 — concepts & cas d'usage</span><span class="toc-page">p. 16–22</span></div>
+    <div class="toc-item"><span class="toc-num">07</span><span class="toc-title">DynamoDB — concepts & cas d'usage</span><span class="toc-page">p. 23–29</span></div>
+    <div class="toc-item"><span class="toc-num">08</span><span class="toc-title">SQS — concepts & cas d'usage</span><span class="toc-page">p. 30–35</span></div>
+    <div class="toc-item"><span class="toc-num">09</span><span class="toc-title">SNS — concepts & fan-out</span><span class="toc-page">p. 36–39</span></div>
+    <div class="toc-item"><span class="toc-num">10</span><span class="toc-title">Lambda — concepts & invocation</span><span class="toc-page">p. 40–44</span></div>
+    <div class="toc-item"><span class="toc-num">11</span><span class="toc-title">Spring Cloud AWS (alternative)</span><span class="toc-page">p. 45–46</span></div>
+    <div class="toc-item"><span class="toc-num">12</span><span class="toc-title">Bonnes pratiques & synthèse</span><span class="toc-page">p. 47–48</span></div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>02 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 3: POURQUOI LE SDK -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">01 · Introduction</div>
+  </div>
+  <div class="eyebrow">Pourquoi un SDK ?</div>
+  <h2 class="head">Parler à AWS sans <em>écrire de HTTP</em></h2>
+  <p class="sub">Tous les services AWS exposent une API HTTPS REST signée (SigV4). Le SDK encapsule cette signature, la sérialisation JSON/XML, les retries, et fournit des classes Java fortement typées pour chaque opération.</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><span class="num">SANS</span>Appel direct à l'API REST</div>
+      <ul class="bullets crosses">
+        <li>Calculer manuellement la signature <code class="inline">AWS4-HMAC-SHA256</code></li>
+        <li>Gérer la sérialisation JSON / XML / Query</li>
+        <li>Écrire la logique de retry exponentiel</li>
+        <li>Maintenir les endpoints région par région</li>
+        <li>Parser les codes d'erreur AWS à la main</li>
+      </ul>
+    </div>
+    <div class="card accent">
+      <div class="card-h"><span class="num">AVEC</span>SDK AWS v2</div>
+      <ul class="bullets checks">
+        <li>Authentification SigV4 transparente</li>
+        <li>POJOs typés par service et opération</li>
+        <li>Retries, backoff, throttling intégrés</li>
+        <li>Résolution automatique d'endpoint</li>
+        <li>Exceptions Java spécifiques par erreur</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:20px">
+    <div class="callout-title">À retenir</div>
+    <p>Le SDK n'est pas un framework Spring — c'est une bibliothèque Java autonome. Spring Boot l'intègre via auto-configuration (Spring Cloud AWS) ou via beans manuels. Ce support utilise majoritairement l'approche manuelle pour rester explicite.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>03 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 4: V1 VS V2 -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">01 · Introduction</div>
+  </div>
+  <div class="eyebrow">SDK v1 vs SDK v2</div>
+  <h2 class="head">Pourquoi <em>v2</em>, et seulement v2</h2>
+  <p class="sub">La v1 (artefact <code class="inline">aws-java-sdk-*</code>) est en mode maintenance depuis 2024 et atteindra sa fin de support fin 2025. Toute nouvelle application doit cibler la v2 (<code class="inline">software.amazon.awssdk:*</code>).</p>
+
+  <table class="cmp">
+    <thead>
+      <tr>
+        <th>Critère</th>
+        <th>SDK v1</th>
+        <th>SDK v2</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>GroupId Maven</strong></td>
+        <td><code class="inline">com.amazonaws</code></td>
+        <td><code class="inline">software.amazon.awssdk</code></td>
+      </tr>
+      <tr>
+        <td><strong>Java minimum</strong></td>
+        <td>Java 8</td>
+        <td>Java 8 (recommandé Java 17+)</td>
+      </tr>
+      <tr>
+        <td><strong>Modèle builder</strong></td>
+        <td>Mutables, setters</td>
+        <td>Builders immuables, fluent</td>
+      </tr>
+      <tr>
+        <td><strong>Async</strong></td>
+        <td>Future Java basique</td>
+        <td><code class="inline">CompletableFuture</code> natif</td>
+      </tr>
+      <tr>
+        <td><strong>HTTP client</strong></td>
+        <td>Apache HttpClient figé</td>
+        <td>Pluggable : Apache, Netty, URL Connection, CRT</td>
+      </tr>
+      <tr>
+        <td><strong>Dépendances</strong></td>
+        <td>Lourdes (Jackson, Joda…)</td>
+        <td>Modulaires (1 artefact par service)</td>
+      </tr>
+      <tr>
+        <td><strong>Support futur</strong></td>
+        <td>Maintenance uniquement</td>
+        <td>Actif, nouveaux services</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn" style="margin-top:18px">
+    <div class="callout-title">Migration</div>
+    <p>Si vous héritez d'un code v1, ne mixez pas v1 et v2 dans le même module à long terme — c'est faisable techniquement mais multiplie les dépendances. Migrez service par service.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>04 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 5: SECTION DIVIDER - ARCHITECTURE -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 02</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 02 / 12</div>
+    <h1 class="title">Architecture<br>du <em>SDK v2</em></h1>
+    <p class="sub">Modules Maven, couches internes, HTTP clients pluggables, et la différence essentielle entre le client de service et le client haut-niveau.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>05 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 6: ARCHITECTURE LAYERED -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">02 · Architecture</div>
+  </div>
+  <div class="eyebrow">Vue en couches</div>
+  <h2 class="head">Du code Java <em>au paquet HTTP</em></h2>
+  <p class="sub">Le SDK v2 est structuré en couches indépendantes. Chacune peut être remplacée ou configurée. Comprendre ce schéma permet de débugger et de tuner intelligemment.</p>
+
+  <div class="arch">
+    <div class="arch-row">
+      <div class="arch-node spring">
+        <div class="arch-node-title">Votre code Spring</div>
+        <div class="arch-node-sub">@Service / @Repository</div>
+      </div>
+    </div>
+    <div class="arch-row"><div class="arch-arrow">↓</div></div>
+    <div class="arch-row">
+      <div class="arch-node">
+        <div class="arch-node-title">Client haut-niveau</div>
+        <div class="arch-node-sub">S3TransferManager, DynamoDbEnhancedClient</div>
+      </div>
+      <div class="arch-arrow">+</div>
+      <div class="arch-node">
+        <div class="arch-node-title">Client de service</div>
+        <div class="arch-node-sub">S3Client, DynamoDbClient, SqsClient…</div>
+      </div>
+    </div>
+    <div class="arch-row"><div class="arch-arrow">↓</div></div>
+    <div class="arch-row">
+      <div class="arch-node">
+        <div class="arch-node-title">Core SDK</div>
+        <div class="arch-node-sub">Signer SigV4 · Retry · Marshalling</div>
+      </div>
+    </div>
+    <div class="arch-row"><div class="arch-arrow">↓</div></div>
+    <div class="arch-row">
+      <div class="arch-node aws">
+        <div class="arch-node-title">HTTP client pluggable</div>
+        <div class="arch-node-sub">Apache · Netty (async) · URL Connection · CRT</div>
+      </div>
+    </div>
+    <div class="arch-row"><div class="arch-arrow">↓</div></div>
+    <div class="arch-row">
+      <div class="arch-node aws">
+        <div class="arch-node-title">API AWS — HTTPS</div>
+        <div class="arch-node-sub">s3.eu-west-3.amazonaws.com</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>06 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 7: DEPENDENCIES MAVEN -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">02 · Architecture</div>
+  </div>
+  <div class="eyebrow">Dépendances Maven</div>
+  <h2 class="head">Le <em>BOM</em> et les artefacts par service</h2>
+  <p class="sub">Le SDK v2 publie un Bill-Of-Materials qui aligne toutes les versions. On n'inclut ensuite que les services réellement utilisés — pas tout le SDK comme en v1.</p>
+
+  <div class="split">
+    <div>
+      <pre><span class="c">&lt;!-- pom.xml --&gt;</span>
+<span class="k">&lt;dependencyManagement&gt;</span>
+  <span class="k">&lt;dependencies&gt;</span>
+    <span class="k">&lt;dependency&gt;</span>
+      <span class="k">&lt;groupId&gt;</span><span class="s">software.amazon.awssdk</span><span class="k">&lt;/groupId&gt;</span>
+      <span class="k">&lt;artifactId&gt;</span><span class="s">bom</span><span class="k">&lt;/artifactId&gt;</span>
+      <span class="k">&lt;version&gt;</span><span class="s">2.28.16</span><span class="k">&lt;/version&gt;</span>
+      <span class="k">&lt;type&gt;</span><span class="s">pom</span><span class="k">&lt;/type&gt;</span>
+      <span class="k">&lt;scope&gt;</span><span class="s">import</span><span class="k">&lt;/scope&gt;</span>
+    <span class="k">&lt;/dependency&gt;</span>
+  <span class="k">&lt;/dependencies&gt;</span>
+<span class="k">&lt;/dependencyManagement&gt;</span>
+
+<span class="k">&lt;dependencies&gt;</span>
+  <span class="c">&lt;!-- Pas besoin de version : le BOM la fournit --&gt;</span>
+  <span class="k">&lt;dependency&gt;</span>
+    <span class="k">&lt;groupId&gt;</span><span class="s">software.amazon.awssdk</span><span class="k">&lt;/groupId&gt;</span>
+    <span class="k">&lt;artifactId&gt;</span><span class="s">s3</span><span class="k">&lt;/artifactId&gt;</span>
+  <span class="k">&lt;/dependency&gt;</span>
+  <span class="k">&lt;dependency&gt;</span>
+    <span class="k">&lt;groupId&gt;</span><span class="s">software.amazon.awssdk</span><span class="k">&lt;/groupId&gt;</span>
+    <span class="k">&lt;artifactId&gt;</span><span class="s">dynamodb-enhanced</span><span class="k">&lt;/artifactId&gt;</span>
+  <span class="k">&lt;/dependency&gt;</span>
+  <span class="k">&lt;dependency&gt;</span>
+    <span class="k">&lt;groupId&gt;</span><span class="s">software.amazon.awssdk</span><span class="k">&lt;/groupId&gt;</span>
+    <span class="k">&lt;artifactId&gt;</span><span class="s">sqs</span><span class="k">&lt;/artifactId&gt;</span>
+  <span class="k">&lt;/dependency&gt;</span>
+<span class="k">&lt;/dependencies&gt;</span></pre>
+    </div>
+
+    <div>
+      <div class="card aws">
+        <div class="card-h">Artefacts courants</div>
+        <ul class="bullets">
+          <li><code class="inline">s3</code> — stockage objet</li>
+          <li><code class="inline">dynamodb</code> — bas niveau</li>
+          <li><code class="inline">dynamodb-enhanced</code> — ORM-like</li>
+          <li><code class="inline">sqs</code> — files de messages</li>
+          <li><code class="inline">sns</code> — pub/sub</li>
+          <li><code class="inline">lambda</code> — invocation FaaS</li>
+          <li><code class="inline">secretsmanager</code>, <code class="inline">ssm</code> — config</li>
+          <li><code class="inline">sts</code> — assume role</li>
+        </ul>
+      </div>
+      <div class="callout info" style="margin-top:14px">
+        <div class="callout-title">Gradle équivalent</div>
+        <p><code class="inline">implementation platform('software.amazon.awssdk:bom:2.28.16')</code> puis <code class="inline">implementation 'software.amazon.awssdk:s3'</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>07 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 8: SECTION DIVIDER — AUTH -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 03</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 03 / 12</div>
+    <h1 class="title">Authentification<br>et <em>credentials</em></h1>
+    <p class="sub">DefaultCredentialsProvider, IAM Roles, IRSA, profils nommés — comment le SDK trouve les bonnes clés sans qu'on les mette en dur dans le code.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>08 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 9: CHAINE DE CREDENTIALS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">03 · Authentification</div>
+  </div>
+  <div class="eyebrow">Default Credentials Provider Chain</div>
+  <h2 class="head">Le SDK <em>cherche tout seul</em> les credentials</h2>
+  <p class="sub">Par défaut, le SDK essaie plusieurs sources dans l'ordre. La première qui répond gagne. C'est ce qui permet au même code de fonctionner en local, en CI et sur EC2/EKS sans modification.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <ul class="bullets">
+        <li><strong>1. Variables d'environnement</strong> — <code class="inline">AWS_ACCESS_KEY_ID</code>, <code class="inline">AWS_SECRET_ACCESS_KEY</code>, <code class="inline">AWS_SESSION_TOKEN</code></li>
+        <li><strong>2. System properties Java</strong> — <code class="inline">aws.accessKeyId</code>, <code class="inline">aws.secretAccessKey</code></li>
+        <li><strong>3. Web Identity Token</strong> — IRSA sur EKS, GitHub OIDC</li>
+        <li><strong>4. Profil nommé</strong> — <code class="inline">~/.aws/credentials</code> + <code class="inline">AWS_PROFILE</code></li>
+        <li><strong>5. ECS Container credentials</strong> — endpoint local <code class="inline">169.254.170.2</code></li>
+        <li><strong>6. EC2 Instance Metadata</strong> — IMDSv2 sur <code class="inline">169.254.169.254</code></li>
+      </ul>
+
+      <div class="callout ok" style="margin-top:16px">
+        <div class="callout-title">Règle d'or</div>
+        <p>En production, on n'utilise <strong>jamais</strong> de clés en dur. On utilise un IAM Role attaché à l'EC2, à la tâche ECS, ou via IRSA sur EKS.</p>
+      </div>
+    </div>
+
+    <div>
+      <pre><span class="c">// Cas par défaut — recommandé partout</span>
+<span class="t">S3Client</span> s3 = <span class="t">S3Client</span>.<span class="f">builder</span>()
+    .<span class="f">region</span>(<span class="t">Region</span>.<span class="t">EU_WEST_3</span>)
+    .<span class="f">build</span>();
+<span class="c">// → utilise DefaultCredentialsProvider</span>
+
+<span class="c">// Cas explicite — profil de dev local</span>
+<span class="t">S3Client</span> s3Dev = <span class="t">S3Client</span>.<span class="f">builder</span>()
+    .<span class="f">region</span>(<span class="t">Region</span>.<span class="t">EU_WEST_3</span>)
+    .<span class="f">credentialsProvider</span>(
+        <span class="t">ProfileCredentialsProvider</span>
+            .<span class="f">create</span>(<span class="s">"dev-utopios"</span>))
+    .<span class="f">build</span>();
+
+<span class="c">// Cas STS — assume role cross-account</span>
+<span class="t">StsClient</span> sts = <span class="t">StsClient</span>.<span class="f">create</span>();
+<span class="t">StsAssumeRoleCredentialsProvider</span> assumed =
+    <span class="t">StsAssumeRoleCredentialsProvider</span>.<span class="f">builder</span>()
+        .<span class="f">stsClient</span>(sts)
+        .<span class="f">refreshRequest</span>(b -> b
+            .<span class="f">roleArn</span>(<span class="s">"arn:aws:iam::111:role/audit"</span>)
+            .<span class="f">roleSessionName</span>(<span class="s">"spring-app"</span>))
+        .<span class="f">build</span>();</pre>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>09 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 10: CONFIG SPRING -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">03 · Authentification</div>
+  </div>
+  <div class="eyebrow">Intégration Spring Boot</div>
+  <h2 class="head">Exposer le client comme un <em>@Bean</em></h2>
+  <p class="sub">L'approche idiomatique consiste à déclarer chaque client SDK comme un bean Spring. Cela permet l'injection, la configuration centralisée et le mock en test.</p>
+
+  <div class="split">
+    <div>
+      <pre><span class="c">// application.yml</span>
+<span class="k">app:</span>
+  <span class="k">aws:</span>
+    <span class="k">region:</span> <span class="s">eu-west-3</span>
+    <span class="k">s3:</span>
+      <span class="k">bucket:</span> <span class="s">utopios-app-data</span>
+    <span class="k">endpoint-override:</span>      <span class="c"># pour LocalStack en dev</span>
+
+<span class="c">// AwsConfig.java</span>
+<span class="k">@Configuration</span>
+<span class="k">public class</span> <span class="t">AwsConfig</span> {
+
+    <span class="k">@Value</span>(<span class="s">"${app.aws.region}"</span>)
+    <span class="k">private</span> <span class="t">String</span> region;
+
+    <span class="k">@Value</span>(<span class="s">"${app.aws.endpoint-override:#{null}}"</span>)
+    <span class="k">private</span> <span class="t">String</span> endpointOverride;
+
+    <span class="k">@Bean</span>
+    <span class="k">public</span> <span class="t">S3Client</span> <span class="f">s3Client</span>() {
+        <span class="t">S3ClientBuilder</span> b = <span class="t">S3Client</span>.<span class="f">builder</span>()
+            .<span class="f">region</span>(<span class="t">Region</span>.<span class="f">of</span>(region))
+            .<span class="f">credentialsProvider</span>(
+                <span class="t">DefaultCredentialsProvider</span>.<span class="f">create</span>());
+        <span class="k">if</span> (endpointOverride != <span class="k">null</span>) {
+            b.<span class="f">endpointOverride</span>(<span class="t">URI</span>.<span class="f">create</span>(endpointOverride));
+        }
+        <span class="k">return</span> b.<span class="f">build</span>();
+    }
+}</pre>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-h"><span class="num">1</span>Pourquoi un @Bean ?</div>
+        <p>Le client SDK est <strong>thread-safe</strong> et coûteux à créer (handshake TLS, pool de connexions). On en crée <em>un seul</em> par application.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><span class="num">2</span>endpoint-override</div>
+        <p>Indispensable pour rediriger vers LocalStack en dev/test : <code class="inline">http://localhost:4566</code>. En prod, on le laisse vide.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><span class="num">3</span>Profils Spring</div>
+        <p>On peut conditionner le bean avec <code class="inline">@Profile("local")</code> pour ne charger LocalStack qu'en local.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>10 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 11: SECTION DIVIDER - CLIENTS -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 04</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 04 / 12</div>
+    <h1 class="title">Clients :<br><em>sync</em>, async, builders</h1>
+    <p class="sub">Deux modèles de programmation : bloquant classique pour la simplicité, non-bloquant via CompletableFuture pour la performance.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>11 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 12: SYNC VS ASYNC -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">04 · Clients</div>
+  </div>
+  <div class="eyebrow">Sync vs Async</div>
+  <h2 class="head">Deux clients par service — <em>SyncClient</em> et <em>AsyncClient</em></h2>
+  <p class="sub">Pour chaque service, le SDK v2 fournit deux clients : un bloquant (méthodes qui retournent le résultat) et un non-bloquant (méthodes qui retournent <code class="inline">CompletableFuture</code>).</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><span class="num">SYNC</span>S3Client</div>
+      <pre style="margin-top:10px"><span class="t">PutObjectResponse</span> r = s3.<span class="f">putObject</span>(
+    <span class="t">PutObjectRequest</span>.<span class="f">builder</span>()
+        .<span class="f">bucket</span>(<span class="s">"utopios-data"</span>)
+        .<span class="f">key</span>(<span class="s">"file.txt"</span>).<span class="f">build</span>(),
+    <span class="t">RequestBody</span>.<span class="f">fromString</span>(<span class="s">"hello"</span>));
+
+<span class="c">// Le thread bloque ici jusqu'à la réponse</span>
+<span class="t">System</span>.<span class="t">out</span>.<span class="f">println</span>(r.<span class="f">eTag</span>());</pre>
+      <div class="tags" style="margin-top:12px">
+        <span class="tag">Apache HttpClient</span>
+        <span class="tag">Thread-per-request</span>
+        <span class="tag">Code simple</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="num">ASYNC</span>S3AsyncClient</div>
+      <pre style="margin-top:10px"><span class="t">CompletableFuture</span>&lt;<span class="t">PutObjectResponse</span>&gt; f =
+    s3Async.<span class="f">putObject</span>(
+        <span class="t">PutObjectRequest</span>.<span class="f">builder</span>()
+            .<span class="f">bucket</span>(<span class="s">"utopios-data"</span>)
+            .<span class="f">key</span>(<span class="s">"file.txt"</span>).<span class="f">build</span>(),
+        <span class="t">AsyncRequestBody</span>.<span class="f">fromString</span>(<span class="s">"hello"</span>));
+
+f.<span class="f">thenAccept</span>(r ->
+    log.<span class="f">info</span>(<span class="s">"eTag={}"</span>, r.<span class="f">eTag</span>()));</pre>
+      <div class="tags" style="margin-top:12px">
+        <span class="tag">Netty / CRT</span>
+        <span class="tag">Non-bloquant</span>
+        <span class="tag">Reactor friendly</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:18px">
+    <div class="callout-title">Quand choisir async ?</div>
+    <p>L'async brille quand on enchaîne beaucoup d'appels AWS en parallèle (download de 1000 objets S3, fan-out SNS massif) ou dans une application réactive WebFlux. Pour un CRUD classique sur Spring MVC, le client sync est largement suffisant et plus simple à débugger.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>12 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 13: BUILDERS & CONFIGURATION HTTP -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">04 · Clients</div>
+  </div>
+  <div class="eyebrow">Builder fluent & HTTP client</div>
+  <h2 class="head">Tuner le client pour <em>la production</em></h2>
+  <p class="sub">Le builder permet de configurer le timeout, le pool de connexions, le retry et même de remplacer entièrement la couche HTTP. Ces réglages sont essentiels quand on passe en prod.</p>
+
+  <div class="split">
+    <div>
+      <pre><span class="k">@Bean</span>
+<span class="k">public</span> <span class="t">S3Client</span> <span class="f">s3Client</span>() {
+    <span class="t">SdkHttpClient</span> httpClient = <span class="t">ApacheHttpClient</span>.<span class="f">builder</span>()
+        .<span class="f">maxConnections</span>(<span class="s">100</span>)
+        .<span class="f">connectionTimeout</span>(<span class="t">Duration</span>.<span class="f">ofSeconds</span>(<span class="s">5</span>))
+        .<span class="f">socketTimeout</span>(<span class="t">Duration</span>.<span class="f">ofSeconds</span>(<span class="s">30</span>))
+        .<span class="f">build</span>();
+
+    <span class="t">ClientOverrideConfiguration</span> override =
+        <span class="t">ClientOverrideConfiguration</span>.<span class="f">builder</span>()
+            .<span class="f">apiCallTimeout</span>(<span class="t">Duration</span>.<span class="f">ofSeconds</span>(<span class="s">60</span>))
+            .<span class="f">apiCallAttemptTimeout</span>(
+                <span class="t">Duration</span>.<span class="f">ofSeconds</span>(<span class="s">10</span>))
+            .<span class="f">retryStrategy</span>(<span class="t">RetryMode</span>.<span class="t">ADAPTIVE</span>)
+            .<span class="f">addExecutionInterceptor</span>(<span class="k">new</span> <span class="t">LogInterceptor</span>())
+            .<span class="f">build</span>();
+
+    <span class="k">return</span> <span class="t">S3Client</span>.<span class="f">builder</span>()
+        .<span class="f">region</span>(<span class="t">Region</span>.<span class="t">EU_WEST_3</span>)
+        .<span class="f">httpClient</span>(httpClient)
+        .<span class="f">overrideConfiguration</span>(override)
+        .<span class="f">build</span>();
+}</pre>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-h">Trois timeouts à connaître</div>
+        <ul class="bullets">
+          <li><strong>connectionTimeout</strong> — handshake TCP/TLS</li>
+          <li><strong>apiCallAttemptTimeout</strong> — un essai unitaire</li>
+          <li><strong>apiCallTimeout</strong> — toute la chaîne incluant retries</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h">RetryMode</div>
+        <ul class="bullets">
+          <li><strong>LEGACY</strong> — 3 essais, backoff fixe</li>
+          <li><strong>STANDARD</strong> — backoff exponentiel + jitter</li>
+          <li><strong>ADAPTIVE</strong> — token bucket côté client (anti-throttle)</li>
+        </ul>
+      </div>
+      <div class="callout warn" style="margin-top:14px">
+        <div class="callout-title">Piège fréquent</div>
+        <p>Mettre <code class="inline">apiCallTimeout</code> plus court que <code class="inline">apiCallAttemptTimeout × maxAttempts</code> tue les retries. Toujours dimensionner cohérent.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>13 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 14: EXCEPTIONS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">05 · Erreurs & pagination</div>
+  </div>
+  <div class="eyebrow">Hiérarchie d'exceptions</div>
+  <h2 class="head">Distinguer <em>retryable</em>, <em>throttling</em> et <em>client error</em></h2>
+  <p class="sub">Le SDK v2 lève toujours une <code class="inline">SdkException</code> non-checked. La hiérarchie permet de distinguer ce qu'on peut retenter, ce qui est un bug de notre côté, et ce qui est un throttling AWS.</p>
+
+  <div class="split">
+    <div>
+      <pre><span class="k">try</span> {
+    s3.<span class="f">getObject</span>(<span class="t">GetObjectRequest</span>.<span class="f">builder</span>()
+        .<span class="f">bucket</span>(bucket).<span class="f">key</span>(key).<span class="f">build</span>());
+
+} <span class="k">catch</span> (<span class="t">NoSuchKeyException</span> e) {
+    <span class="c">// 404 — l'objet n'existe pas</span>
+    <span class="k">throw new</span> <span class="t">FileNotFoundException</span>(key);
+
+} <span class="k">catch</span> (<span class="t">S3Exception</span> e) {
+    <span class="k">int</span> http = e.<span class="f">statusCode</span>();
+    <span class="t">String</span> code = e.<span class="f">awsErrorDetails</span>().<span class="f">errorCode</span>();
+    log.<span class="f">error</span>(<span class="s">"S3 {} / {}"</span>, http, code);
+    <span class="k">throw new</span> <span class="t">StorageException</span>(e);
+
+} <span class="k">catch</span> (<span class="t">SdkClientException</span> e) {
+    <span class="c">// erreur réseau / TLS — pas une réponse AWS</span>
+    log.<span class="f">warn</span>(<span class="s">"Réseau injoignable"</span>, e);
+    <span class="k">throw new</span> <span class="t">StorageUnavailableException</span>(e);
+}</pre>
+    </div>
+
+    <div>
+      <pre style="background:#fff; color:var(--ink); border:1px solid var(--line); font-size:12px"><span style="color:var(--ink-muted)">// Hiérarchie simplifiée</span>
+
+<span style="color:var(--ink)">SdkException</span>
+├── <span style="color:var(--ink)">SdkClientException</span>
+│   <span style="color:var(--ink-muted)">// erreurs côté client</span>
+│   <span style="color:var(--ink-muted)">// (réseau, parse, config)</span>
+│
+└── <span style="color:var(--ink)">SdkServiceException</span>
+    <span style="color:var(--ink-muted)">// AWS a répondu avec erreur</span>
+    │
+    ├── <span style="color:var(--ink)">S3Exception</span>
+    │   ├── NoSuchKeyException
+    │   ├── NoSuchBucketException
+    │   └── ...
+    ├── <span style="color:var(--ink)">DynamoDbException</span>
+    │   ├── ConditionalCheckFailedExc.
+    │   ├── ProvisionedThroughputExc.
+    │   └── ...
+    └── <span style="color:var(--ink)">SqsException</span>
+        └── ...</pre>
+      <div class="callout ok" style="margin-top:12px">
+        <div class="callout-title">Aide à la décision</div>
+        <p>Pour décider d'un retry métier : <code class="inline">e.retryable()</code> renvoie <code class="inline">true/false</code> selon les règles AWS.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>14 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 15: PAGINATION -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">05 · Erreurs & pagination</div>
+  </div>
+  <div class="eyebrow">Pagination automatique</div>
+  <h2 class="head">Les <em>Paginators</em> du SDK v2</h2>
+  <p class="sub">Toutes les API AWS qui listent des ressources sont paginées (S3 ListObjectsV2, DynamoDB Scan, SQS ListQueues…). Le SDK v2 fournit pour chaque opération une variante <code class="inline">…Paginator()</code> qui fait le tour des pages automatiquement.</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><span class="num">À LA MAIN</span>Manuel</div>
+      <pre style="margin-top:10px"><span class="t">String</span> continuationToken = <span class="k">null</span>;
+<span class="k">do</span> {
+    <span class="t">ListObjectsV2Response</span> resp = s3.<span class="f">listObjectsV2</span>(
+        <span class="t">ListObjectsV2Request</span>.<span class="f">builder</span>()
+            .<span class="f">bucket</span>(bucket)
+            .<span class="f">continuationToken</span>(continuationToken)
+            .<span class="f">build</span>());
+
+    resp.<span class="f">contents</span>().<span class="f">forEach</span>(
+        o -> log.<span class="f">info</span>(o.<span class="f">key</span>()));
+
+    continuationToken = resp.<span class="f">nextContinuationToken</span>();
+} <span class="k">while</span> (continuationToken != <span class="k">null</span>);</pre>
+    </div>
+
+    <div class="card accent">
+      <div class="card-h"><span class="num">SDK v2</span>Paginator</div>
+      <pre style="margin-top:10px"><span class="t">ListObjectsV2Iterable</span> pages = s3.<span class="f">listObjectsV2Paginator</span>(
+    <span class="t">ListObjectsV2Request</span>.<span class="f">builder</span>()
+        .<span class="f">bucket</span>(bucket)
+        .<span class="f">build</span>());
+
+<span class="c">// Itère sur tous les objets, toutes pages confondues</span>
+pages.<span class="f">contents</span>().<span class="f">forEach</span>(
+    o -> log.<span class="f">info</span>(o.<span class="f">key</span>()));
+
+<span class="c">// Variante stream Java :</span>
+<span class="t">List</span>&lt;<span class="t">String</span>&gt; keys = pages.<span class="f">contents</span>().<span class="f">stream</span>()
+    .<span class="f">map</span>(<span class="t">S3Object</span>::<span class="f">key</span>)
+    .<span class="f">toList</span>();</pre>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:16px">
+    <div class="callout-title">Côté async</div>
+    <p>Les clients async exposent des paginators basés sur <strong>Reactive Streams</strong> (<code class="inline">SdkPublisher</code>). On les consomme avec <code class="inline">.subscribe()</code> ou via Reactor : <code class="inline">Flux.from(publisher)</code>.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>15 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 16: SECTION DIVIDER S3 -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 06</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 06 / 12 — Cas d'usage</div>
+    <h1 class="title">S3 — <em>stockage</em><br>objet en Java</h1>
+    <p class="sub">Du PutObject basique au TransferManager multipart, en passant par les URLs présignées pour l'upload direct côté frontend.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>16 / 48</span>
+  </div>
+</section>
+
+<!-- ═══ NEW THEORY SLIDES S3 ═══ -->
+
+<!-- THEORY S3-1: WHAT IS S3 -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">06 · S3 — concepts</div>
+  </div>
+  <div class="eyebrow">Qu'est-ce que S3 ?</div>
+  <h2 class="head">Simple Storage Service — <em>stockage objet</em></h2>
+  <p class="sub">S3 stocke des <strong>objets</strong> (fichiers + métadonnées) dans des <strong>buckets</strong> (conteneurs nommés globalement). Ce n'est ni un système de fichiers (pas d'arborescence réelle), ni une base de données (pas de requêtes complexes). C'est une API HTTPS qui PUT/GET/DELETE des blobs.</p>
+
+  <div class="grid grid-3">
+    <div class="card aws">
+      <div class="card-h"><span class="num">11×9</span>Durabilité</div>
+      <p>99,999999999% sur un an — un objet perdu tous les 10 millions d'années en moyenne. Réplication sur 3+ Availability Zones.</p>
+    </div>
+    <div class="card aws">
+      <div class="card-h"><span class="num">∞</span>Scalabilité</div>
+      <p>Pas de limite de stockage par bucket. Objets de 0 octet à 5 To. Jusqu'à 5500 GET/s et 3500 PUT/s par préfixe sans configuration.</p>
+    </div>
+    <div class="card aws">
+      <div class="card-h"><span class="num">11</span>Classes de stockage</div>
+      <p>Standard, Standard-IA, Glacier, etc. Trade-off coût / latence / fréquence d'accès, choisi par objet.</p>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:18px">
+    <div class="callout-title">Cas d'usage typiques</div>
+    <p>Backup, hébergement de fichiers statiques (images, JS, CSS), data lake pour analytique, archivage long terme, distribution de média via CloudFront, état partagé entre Lambdas/conteneurs.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>17 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY S3-2: BUCKET STRUCTURE -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">06 · S3 — concepts</div>
+  </div>
+  <div class="eyebrow">Anatomie d'un objet</div>
+  <h2 class="head">Bucket, clé, <em>et le mythe des dossiers</em></h2>
+  <p class="sub">Un objet S3 est identifié par <code class="inline">(bucket, key)</code>. La clé est <em>une chaîne plate</em> — pas un chemin filesystem. Les "/" qu'on y met sont purement conventionnels : la console les affiche comme des dossiers, mais ils n'existent pas réellement.</p>
+
+  <div class="split">
+    <div>
+      <pre><span class="c"># URL canonique d'un objet</span>
+https://<span class="t">my-bucket</span>.s3.<span class="t">eu-west-3</span>.amazonaws.com/<span class="t">products/123/photo.jpg</span>
+         └─────┬─────┘  └────┬────┘            └──────────┬──────────┘
+            bucket        region                       key (plate !)
+
+<span class="c"># Anatomie d'un objet S3</span>
+<span class="k">{</span>
+  <span class="s">"Bucket"</span>: <span class="s">"utopios-shop-images"</span>,
+  <span class="s">"Key"</span>: <span class="s">"products/123/photo.jpg"</span>,
+  <span class="s">"ContentType"</span>: <span class="s">"image/jpeg"</span>,
+  <span class="s">"ContentLength"</span>: <span class="s">245678</span>,
+  <span class="s">"ETag"</span>: <span class="s">"\"a3f5...\""</span>,            <span class="c"># hash MD5</span>
+  <span class="s">"VersionId"</span>: <span class="s">"abc..."</span>,            <span class="c"># si versioning actif</span>
+  <span class="s">"Metadata"</span>: <span class="k">{</span>
+    <span class="s">"uploaded-by"</span>: <span class="s">"alice"</span>,
+    <span class="s">"order-id"</span>: <span class="s">"42"</span>
+  <span class="k">}</span>,
+  <span class="s">"StorageClass"</span>: <span class="s">"STANDARD"</span>,
+  <span class="s">"ServerSideEncryption"</span>: <span class="s">"AES256"</span>
+<span class="k">}</span></pre>
+    </div>
+
+    <div>
+      <ul class="bullets">
+        <li><strong>Bucket name</strong> — globalement unique sur tout AWS (DNS), 3-63 chars, lowercase</li>
+        <li><strong>Key</strong> — jusqu'à 1024 chars UTF-8</li>
+        <li><strong>ETag</strong> — hash du contenu, sert au contrôle d'intégrité</li>
+        <li><strong>Metadata</strong> — paires clé/valeur libres (préfixées <code class="inline">x-amz-meta-</code> en HTTP)</li>
+        <li><strong>VersionId</strong> — actif uniquement si le bucket a le versioning</li>
+      </ul>
+      <div class="callout warn" style="margin-top:14px">
+        <div class="callout-title">Préfixe ≠ dossier</div>
+        <p>"Lister le dossier products/" = en réalité "lister les clés commençant par <code class="inline">products/</code>". Une opération O(log n) sur un index trié.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>18 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY S3-3: STORAGE CLASSES -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">06 · S3 — concepts</div>
+  </div>
+  <div class="eyebrow">Classes de stockage</div>
+  <h2 class="head">Payer moins quand on <em>accède moins</em></h2>
+  <p class="sub">Chaque objet peut être placé dans une classe différente selon son pattern d'accès. Plus la classe est froide, plus le stockage est bon marché — mais plus les retrievals sont chers ou lents.</p>
+
+  <table class="cmp">
+    <thead>
+      <tr>
+        <th>Classe</th>
+        <th>Latence</th>
+        <th>Coût stockage</th>
+        <th>Coût accès</th>
+        <th>Cas d'usage</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Standard</strong></td>
+        <td>ms</td>
+        <td>$$$$</td>
+        <td>$</td>
+        <td>Données actives, web, applications</td>
+      </tr>
+      <tr>
+        <td><strong>Intelligent-Tiering</strong></td>
+        <td>ms</td>
+        <td>auto</td>
+        <td>auto</td>
+        <td>Patterns d'accès inconnus / variables</td>
+      </tr>
+      <tr>
+        <td><strong>Standard-IA</strong> (Infrequent Access)</td>
+        <td>ms</td>
+        <td>$$</td>
+        <td>$$$</td>
+        <td>Backups récents, logs &gt; 30j</td>
+      </tr>
+      <tr>
+        <td><strong>One Zone-IA</strong></td>
+        <td>ms</td>
+        <td>$</td>
+        <td>$$$</td>
+        <td>Données reconstructibles, secondaires</td>
+      </tr>
+      <tr>
+        <td><strong>Glacier Instant Retrieval</strong></td>
+        <td>ms</td>
+        <td>$</td>
+        <td>$$$$</td>
+        <td>Archives accédées 1×/trimestre</td>
+      </tr>
+      <tr>
+        <td><strong>Glacier Flexible Retrieval</strong></td>
+        <td>min–heures</td>
+        <td>¢</td>
+        <td>$$$$</td>
+        <td>Archives compliance, médias</td>
+      </tr>
+      <tr>
+        <td><strong>Glacier Deep Archive</strong></td>
+        <td>12h</td>
+        <td>¢¢</td>
+        <td>$$$$$</td>
+        <td>Compliance long terme (7 ans+)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info" style="margin-top:16px">
+    <div class="callout-title">Automatisation via Lifecycle Rules</div>
+    <p>On configure des règles côté bucket : "déplacer en Standard-IA après 30j, en Glacier après 90j, supprimer après 7 ans". Pas de code à écrire, AWS s'en charge.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>19 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY S3-4: SECURITY -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">06 · S3 — concepts</div>
+  </div>
+  <div class="eyebrow">Sécurité S3</div>
+  <h2 class="head">Trois couches de <em>contrôle d'accès</em></h2>
+  <p class="sub">S3 superpose plusieurs mécanismes de sécurité. En production, les trois couches travaillent ensemble — comprendre laquelle bloque quoi est essentiel pour débugger les erreurs 403.</p>
+
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="card-h"><span class="num">1</span>IAM Policy</div>
+      <p style="font-size:13.5px"><strong>Qui peut faire quoi.</strong> Attachée à un utilisateur ou un rôle. Définit les actions S3 autorisées sur quelles ressources.</p>
+      <pre style="margin-top:10px; font-size:11px"><span class="k">{</span>
+  <span class="s">"Action"</span>: <span class="s">"s3:GetObject"</span>,
+  <span class="s">"Resource"</span>: <span class="s">"arn:aws:s3:::bkt/*"</span>
+<span class="k">}</span></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="num">2</span>Bucket Policy</div>
+      <p style="font-size:13.5px"><strong>Qui peut accéder à CE bucket.</strong> Attachée au bucket lui-même. Permet par exemple un accès public en lecture, ou une restriction par IP.</p>
+      <pre style="margin-top:10px; font-size:11px"><span class="k">{</span>
+  <span class="s">"Principal"</span>: <span class="s">"*"</span>,
+  <span class="s">"Action"</span>: <span class="s">"s3:GetObject"</span>,
+  <span class="s">"Condition"</span>: <span class="k">{</span><span class="s">"IpAddress"</span>:...<span class="k">}</span>
+<span class="k">}</span></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="num">3</span>Block Public Access</div>
+      <p style="font-size:13.5px"><strong>Garde-fou anti-fuite.</strong> Bloque toute tentative d'exposition publique, même si la bucket policy l'autorise. Activé par défaut depuis 2023.</p>
+      <pre style="margin-top:10px; font-size:11px"><span class="k">{</span>
+  <span class="s">"BlockPublicAcls"</span>: <span class="t">true</span>,
+  <span class="s">"BlockPublicPolicy"</span>: <span class="t">true</span>
+<span class="k">}</span></pre>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:18px">
+    <div class="callout ok">
+      <div class="callout-title">Chiffrement par défaut depuis 2023</div>
+      <p>Tout nouvel objet est chiffré côté serveur en SSE-S3 (AES-256) automatiquement. Options avancées : SSE-KMS (clé KMS) ou SSE-C (clé fournie par le client).</p>
+    </div>
+    <div class="callout warn">
+      <div class="callout-title">Le grand classique 403</div>
+      <p>Une erreur "AccessDenied" peut venir des trois couches. Outil pour débugger : IAM Access Analyzer + CloudTrail pour voir exactement quelle policy a refusé l'appel.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>20 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 17: S3 BASIQUE -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">06 · S3 — niveau 1</div>
+  </div>
+  <div class="eyebrow">Cas simple — REST controller</div>
+  <h2 class="head">Upload &amp; download <em>basique</em></h2>
+  <p class="sub">Un service Spring qui reçoit un <code class="inline">MultipartFile</code>, le stocke dans S3 et permet de le récupérer. C'est le point de départ de toute intégration S3.</p>
+
+  <pre><span class="k">@Service</span>
+<span class="k">public class</span> <span class="t">FileStorageService</span> {
+
+    <span class="k">private final</span> <span class="t">S3Client</span> s3;
+    <span class="k">private final</span> <span class="t">String</span> bucket;
+
+    <span class="k">public</span> <span class="f">FileStorageService</span>(<span class="t">S3Client</span> s3, <span class="k">@Value</span>(<span class="s">"${app.aws.s3.bucket}"</span>) <span class="t">String</span> bucket) {
+        <span class="k">this</span>.s3 = s3;
+        <span class="k">this</span>.bucket = bucket;
+    }
+
+    <span class="k">public</span> <span class="t">String</span> <span class="f">upload</span>(<span class="t">MultipartFile</span> file) <span class="k">throws</span> <span class="t">IOException</span> {
+        <span class="t">String</span> key = <span class="t">UUID</span>.<span class="f">randomUUID</span>() + <span class="s">"-"</span> + file.<span class="f">getOriginalFilename</span>();
+
+        s3.<span class="f">putObject</span>(
+            <span class="t">PutObjectRequest</span>.<span class="f">builder</span>()
+                .<span class="f">bucket</span>(bucket)
+                .<span class="f">key</span>(key)
+                .<span class="f">contentType</span>(file.<span class="f">getContentType</span>())
+                .<span class="f">metadata</span>(<span class="t">Map</span>.<span class="f">of</span>(<span class="s">"uploaded-by"</span>, <span class="s">"spring-app"</span>))
+                .<span class="f">build</span>(),
+            <span class="t">RequestBody</span>.<span class="f">fromInputStream</span>(file.<span class="f">getInputStream</span>(), file.<span class="f">getSize</span>()));
+
+        <span class="k">return</span> key;
+    }
+
+    <span class="k">public</span> <span class="t">byte</span>[] <span class="f">download</span>(<span class="t">String</span> key) <span class="k">throws</span> <span class="t">IOException</span> {
+        <span class="k">try</span> (<span class="t">ResponseInputStream</span>&lt;<span class="t">GetObjectResponse</span>&gt; stream =
+                 s3.<span class="f">getObject</span>(<span class="t">GetObjectRequest</span>.<span class="f">builder</span>()
+                     .<span class="f">bucket</span>(bucket).<span class="f">key</span>(key).<span class="f">build</span>())) {
+            <span class="k">return</span> stream.<span class="f">readAllBytes</span>();
+        }
+    }
+}</pre>
+
+  <div class="callout warn" style="margin-top:14px">
+    <div class="callout-title">Attention mémoire</div>
+    <p><code class="inline">readAllBytes()</code> charge tout en RAM — acceptable pour des fichiers &lt; 10 Mo. Au-delà, on streame directement la réponse vers <code class="inline">HttpServletResponse.getOutputStream()</code> ou on utilise le TransferManager (slide suivante).</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>21 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 18: S3 PRESIGNED + TRANSFER MANAGER -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">06 · S3 — niveau 2 &amp; 3</div>
+  </div>
+  <div class="eyebrow">Cas avancés</div>
+  <h2 class="head">Presigned URLs &amp; <em>TransferManager</em></h2>
+  <p class="sub">Deux patterns essentiels en production : laisser le frontend uploader directement (presigned URL), et gérer les gros fichiers en multipart parallèle (TransferManager).</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><span class="num">PATTERN 1</span>Presigned URL — upload direct</div>
+      <pre style="margin-top:10px"><span class="k">@Bean</span>
+<span class="k">public</span> <span class="t">S3Presigner</span> <span class="f">presigner</span>() {
+    <span class="k">return</span> <span class="t">S3Presigner</span>.<span class="f">builder</span>()
+        .<span class="f">region</span>(<span class="t">Region</span>.<span class="t">EU_WEST_3</span>)
+        .<span class="f">build</span>();
+}
+
+<span class="k">public</span> <span class="t">URL</span> <span class="f">presignUpload</span>(<span class="t">String</span> key, <span class="t">String</span> ct) {
+    <span class="t">PutObjectRequest</span> put = <span class="t">PutObjectRequest</span>.<span class="f">builder</span>()
+        .<span class="f">bucket</span>(bucket).<span class="f">key</span>(key)
+        .<span class="f">contentType</span>(ct).<span class="f">build</span>();
+
+    <span class="t">PresignedPutObjectRequest</span> presigned =
+        presigner.<span class="f">presignPutObject</span>(b -> b
+            .<span class="f">signatureDuration</span>(<span class="t">Duration</span>.<span class="f">ofMinutes</span>(<span class="s">10</span>))
+            .<span class="f">putObjectRequest</span>(put));
+
+    <span class="k">return</span> presigned.<span class="f">url</span>();
+}</pre>
+      <p style="font-size:13px; margin-top:8px">Le frontend reçoit l'URL et fait un <code class="inline">PUT</code> direct sur S3 — pas de passage par le backend.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="num">PATTERN 2</span>TransferManager — gros fichiers</div>
+      <pre style="margin-top:10px"><span class="k">@Bean</span>
+<span class="k">public</span> <span class="t">S3TransferManager</span> <span class="f">tm</span>(<span class="t">S3AsyncClient</span> async) {
+    <span class="k">return</span> <span class="t">S3TransferManager</span>.<span class="f">builder</span>()
+        .<span class="f">s3Client</span>(async)
+        .<span class="f">build</span>();
+}
+
+<span class="k">public void</span> <span class="f">uploadLargeFile</span>(<span class="t">Path</span> file, <span class="t">String</span> key) {
+    <span class="t">FileUpload</span> upload = tm.<span class="f">uploadFile</span>(b -> b
+        .<span class="f">source</span>(file)
+        .<span class="f">putObjectRequest</span>(p -> p
+            .<span class="f">bucket</span>(bucket).<span class="f">key</span>(key))
+        .<span class="f">addTransferListener</span>(<span class="t">LoggingTransferListener</span>.<span class="f">create</span>()));
+
+    upload.<span class="f">completionFuture</span>().<span class="f">join</span>();
+}</pre>
+      <p style="font-size:13px; margin-top:8px">Multipart automatique au-delà de 8 Mo, chunks parallèles, reprise sur erreur. Nécessite le client async (CRT recommandé).</p>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:14px">
+    <div class="callout-title">CRT — le client haute performance</div>
+    <p>Le client basé sur <code class="inline">aws-crt-client</code> (C natif via JNI) atteint des débits 2 à 3× supérieurs à Netty pour S3. À privilégier pour les workloads gros volume.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>22 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 19: SECTION DIVIDER DYNAMODB -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 07</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 07 / 12 — Cas d'usage</div>
+    <h1 class="title">DynamoDB —<br><em>Enhanced</em> Client</h1>
+    <p class="sub">Manipuler des entités Java fortement typées plutôt que des Map&lt;String,AttributeValue&gt;. L'équivalent moderne d'un ORM léger pour DynamoDB.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>23 / 48</span>
+  </div>
+</section>
+
+<!-- ═══ NEW THEORY SLIDES DYNAMODB ═══ -->
+
+<!-- THEORY DDB-1: WHAT IS DYNAMODB -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">07 · DynamoDB — concepts</div>
+  </div>
+  <div class="eyebrow">Qu'est-ce que DynamoDB ?</div>
+  <h2 class="head">NoSQL <em>clé-valeur</em> et document, managé</h2>
+  <p class="sub">DynamoDB est une base de données NoSQL distribuée conçue pour la performance à grande échelle. Contrairement à PostgreSQL ou MySQL, on ne pense pas en tables relationnelles avec joins, mais en <strong>patterns d'accès</strong>.</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h">Caractéristiques fondamentales</div>
+      <ul class="bullets">
+        <li><strong>Single-digit ms</strong> de latence à n'importe quelle échelle</li>
+        <li><strong>Serverless</strong> — pas de serveur à provisionner</li>
+        <li><strong>Multi-AZ</strong> automatique, durabilité forte</li>
+        <li><strong>Auto-scaling</strong> en mode on-demand ou provisioned</li>
+        <li><strong>Global Tables</strong> — réplication multi-régions active/active</li>
+        <li><strong>Streams</strong> — capture des changements en temps réel</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Vs. base relationnelle</div>
+      <table class="cmp" style="font-size:12.5px">
+        <tr>
+          <td><strong>SQL</strong></td>
+          <td><strong>DynamoDB</strong></td>
+        </tr>
+        <tr><td>Schéma rigide</td><td>Schéma flexible (NoSQL)</td></tr>
+        <tr><td>JOINs</td><td>Pas de JOIN — denormalisation</td></tr>
+        <tr><td>Transactions ACID natives</td><td>Transactions limitées (100 items)</td></tr>
+        <tr><td>Optimisation côté requête</td><td>Optimisation côté modèle</td></tr>
+        <tr><td>Scale vertical</td><td>Scale horizontal natif</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top:18px">
+    <div class="callout-title">Changement de paradigme</div>
+    <p>En SQL on conçoit le schéma, puis on écrit les requêtes. En DynamoDB c'est l'inverse : on liste d'abord <strong>tous les patterns d'accès</strong> de l'application, puis on conçoit le schéma pour qu'ils soient tous performants. C'est le <em>single-table design</em>.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>24 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY DDB-2: KEYS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">07 · DynamoDB — concepts</div>
+  </div>
+  <div class="eyebrow">Modèle de clé</div>
+  <h2 class="head">Partition key &amp; <em>sort key</em></h2>
+  <p class="sub">Chaque table DynamoDB a obligatoirement une <strong>partition key</strong> (PK) qui détermine sur quel nœud physique l'item est stocké. Optionnellement, une <strong>sort key</strong> (SK) groupe les items partageant la même PK.</p>
+
+  <div class="split">
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Table "Orders" — PK seule</div>
+      <table class="cmp" style="font-size:12.5px">
+        <tr><th>orderId (PK)</th><th>customer</th><th>total</th></tr>
+        <tr><td>ord-001</td><td>alice@x.fr</td><td>89,90</td></tr>
+        <tr><td>ord-002</td><td>bob@x.fr</td><td>120,00</td></tr>
+      </table>
+      <p style="font-size:13px; margin-top:8px">Accès : <code class="inline">GetItem(orderId=ord-001)</code> — O(1).</p>
+
+      <div class="card-h" style="margin-top:18px; margin-bottom:10px">Table "OrderLines" — PK + SK</div>
+      <table class="cmp" style="font-size:12.5px">
+        <tr><th>orderId (PK)</th><th>lineId (SK)</th><th>product</th></tr>
+        <tr><td>ord-001</td><td>line-1</td><td>sneakers</td></tr>
+        <tr><td>ord-001</td><td>line-2</td><td>tee-shirt</td></tr>
+        <tr><td>ord-002</td><td>line-1</td><td>laptop</td></tr>
+      </table>
+      <p style="font-size:13px; margin-top:8px">Accès : <code class="inline">Query(orderId=ord-001)</code> renvoie toutes les lignes d'une commande, triées par <code class="inline">lineId</code>.</p>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-h">Règles clés</div>
+        <ul class="bullets">
+          <li>La <strong>PK seule</strong> ou <strong>PK + SK</strong> doivent être uniques par item</li>
+          <li>Une bonne PK est <strong>cardinale</strong> (beaucoup de valeurs différentes) pour distribuer la charge</li>
+          <li>Mauvais : PK = <code class="inline">status</code> (5 valeurs) → 5 partitions surchargées = <em>hot partition</em></li>
+          <li>La SK permet de <strong>regrouper</strong> et <strong>trier</strong> des items liés</li>
+          <li>On peut filtrer la SK : <code class="inline">begins_with</code>, <code class="inline">between</code>, <code class="inline">&gt;</code>, etc.</li>
+        </ul>
+      </div>
+
+      <div class="callout info" style="margin-top:14px">
+        <div class="callout-title">Pattern composite</div>
+        <p>On encode souvent l'identifiant et le type dans la SK : <code class="inline">USER#42</code> / <code class="inline">ORDER#2026-01-15</code>. Permet de stocker plusieurs types d'entités dans la même table — c'est le <em>single-table design</em>.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>25 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY DDB-3: CAPACITY -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">07 · DynamoDB — concepts</div>
+  </div>
+  <div class="eyebrow">Modèle de capacité</div>
+  <h2 class="head">On-demand vs <em>Provisioned</em></h2>
+  <p class="sub">DynamoDB facture la consommation en <strong>RCU</strong> (Read Capacity Units) et <strong>WCU</strong> (Write Capacity Units). Deux modèles tarifaires : payer à la requête, ou réserver une capacité à l'avance.</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><span class="num">ON-DEMAND</span>Pay-per-request</div>
+      <ul class="bullets">
+        <li>Aucune capacité à configurer</li>
+        <li>Scale instantané jusqu'à 40 000 RCU/WCU</li>
+        <li>Idéal pour : trafic imprévisible, prototypes, charges burst</li>
+        <li>Coût : ~$1,25 par million d'écritures</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="num">PROVISIONED</span>Capacité réservée</div>
+      <ul class="bullets">
+        <li>On déclare X RCU et Y WCU par table</li>
+        <li>Auto-scaling configurable (min/max)</li>
+        <li>Idéal pour : trafic stable et prévisible</li>
+        <li>Coût : jusqu'à 7× moins cher que on-demand</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:18px">
+    <div class="callout-title">Calcul des unités</div>
+    <p><strong>1 WCU</strong> = 1 écriture/s d'un item ≤ 1 KB. Une transaction écrit consomme 2× les WCU. <strong>1 RCU</strong> = 1 lecture forte cohérence/s ≤ 4 KB, ou 2 lectures éventuelles/s. Scan = nombreuses RCU consommées, à éviter.</p>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:18px">
+    <div class="stat">
+      <div class="stat-num">429</div>
+      <div class="stat-lbl">ProvisionedThroughputExceededException si on dépasse</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">3000</div>
+      <div class="stat-lbl">RCU par partition physique (limite "dure")</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">1000</div>
+      <div class="stat-lbl">WCU par partition physique (limite "dure")</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>26 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY DDB-4: INDEXES -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">07 · DynamoDB — concepts</div>
+  </div>
+  <div class="eyebrow">Index secondaires</div>
+  <h2 class="head">GSI &amp; LSI — <em>requêter autrement</em></h2>
+  <p class="sub">La PK ne couvre qu'un seul pattern d'accès. Pour accéder aux items par un autre attribut (catégorie, statut, email…), on crée un <strong>index secondaire</strong>. Deux types existent, avec des contraintes différentes.</p>
+
+  <table class="cmp">
+    <thead>
+      <tr>
+        <th>Critère</th>
+        <th>GSI (Global Secondary Index)</th>
+        <th>LSI (Local Secondary Index)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Partition key</strong></td>
+        <td>Différente de celle de la table</td>
+        <td>Identique à celle de la table</td>
+      </tr>
+      <tr>
+        <td><strong>Sort key</strong></td>
+        <td>Différente</td>
+        <td>Différente</td>
+      </tr>
+      <tr>
+        <td><strong>Création</strong></td>
+        <td>À tout moment, même après création</td>
+        <td>Uniquement à la création de la table</td>
+      </tr>
+      <tr>
+        <td><strong>Capacité</strong></td>
+        <td>Propre (RCU/WCU dédiés)</td>
+        <td>Partage celle de la table</td>
+      </tr>
+      <tr>
+        <td><strong>Cohérence</strong></td>
+        <td>Éventuelle uniquement</td>
+        <td>Forte ou éventuelle</td>
+      </tr>
+      <tr>
+        <td><strong>Limite</strong></td>
+        <td>20 par table</td>
+        <td>5 par table</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid grid-2" style="margin-top:18px">
+    <div class="callout ok">
+      <div class="callout-title">Quand un GSI ?</div>
+      <p>Cas le plus fréquent. Exemple : table <code class="inline">Products</code> avec PK=<code class="inline">id</code>. On veut chercher par catégorie → GSI avec PK=<code class="inline">category</code>.</p>
+    </div>
+    <div class="callout info">
+      <div class="callout-title">Quand un LSI ?</div>
+      <p>Quand on a besoin d'une cohérence forte sur le requêtage alternatif. Rare en pratique — la plupart des cas sont mieux servis par GSI.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>27 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 20: DYNAMODB ENTITE & CRUD -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">07 · DynamoDB — niveau 1</div>
+  </div>
+  <div class="eyebrow">Entité annotée &amp; CRUD</div>
+  <h2 class="head">Mapper une <em>POJO</em> sur une table</h2>
+  <p class="sub">Avec l'Enhanced Client, on annote une classe Java standard et le SDK gère la conversion vers/depuis le format DynamoDB. Approche idiomatique pour Spring Boot.</p>
+
+  <div class="split">
+    <div>
+      <pre><span class="k">@DynamoDbBean</span>
+<span class="k">public class</span> <span class="t">Product</span> {
+
+    <span class="k">private</span> <span class="t">String</span> id;
+    <span class="k">private</span> <span class="t">String</span> category;
+    <span class="k">private</span> <span class="t">String</span> name;
+    <span class="k">private</span> <span class="t">BigDecimal</span> price;
+    <span class="k">private</span> <span class="t">Instant</span> createdAt;
+
+    <span class="k">@DynamoDbPartitionKey</span>
+    <span class="k">public</span> <span class="t">String</span> <span class="f">getId</span>() { <span class="k">return</span> id; }
+
+    <span class="k">@DynamoDbSecondaryPartitionKey</span>(indexNames = <span class="s">"byCategory"</span>)
+    <span class="k">public</span> <span class="t">String</span> <span class="f">getCategory</span>() { <span class="k">return</span> category; }
+
+    <span class="c">// getters / setters standards…</span>
+}
+
+<span class="c">// Configuration Spring</span>
+<span class="k">@Bean</span>
+<span class="k">public</span> <span class="t">DynamoDbEnhancedClient</span> <span class="f">enhanced</span>(<span class="t">DynamoDbClient</span> ddb) {
+    <span class="k">return</span> <span class="t">DynamoDbEnhancedClient</span>.<span class="f">builder</span>()
+        .<span class="f">dynamoDbClient</span>(ddb).<span class="f">build</span>();
+}
+
+<span class="k">@Bean</span>
+<span class="k">public</span> <span class="t">DynamoDbTable</span>&lt;<span class="t">Product</span>&gt; <span class="f">productTable</span>(
+        <span class="t">DynamoDbEnhancedClient</span> enhanced) {
+    <span class="k">return</span> enhanced.<span class="f">table</span>(<span class="s">"products"</span>,
+        <span class="t">TableSchema</span>.<span class="f">fromBean</span>(<span class="t">Product</span>.<span class="k">class</span>));
+}</pre>
+    </div>
+
+    <div>
+      <pre><span class="k">@Repository</span>
+<span class="k">public class</span> <span class="t">ProductRepository</span> {
+
+    <span class="k">private final</span> <span class="t">DynamoDbTable</span>&lt;<span class="t">Product</span>&gt; table;
+
+    <span class="k">public</span> <span class="f">ProductRepository</span>(<span class="t">DynamoDbTable</span>&lt;<span class="t">Product</span>&gt; t) {
+        <span class="k">this</span>.table = t;
+    }
+
+    <span class="k">public void</span> <span class="f">save</span>(<span class="t">Product</span> p) {
+        table.<span class="f">putItem</span>(p);
+    }
+
+    <span class="k">public</span> <span class="t">Optional</span>&lt;<span class="t">Product</span>&gt; <span class="f">findById</span>(<span class="t">String</span> id) {
+        <span class="k">return</span> <span class="t">Optional</span>.<span class="f">ofNullable</span>(
+            table.<span class="f">getItem</span>(<span class="t">Key</span>.<span class="f">builder</span>()
+                .<span class="f">partitionValue</span>(id).<span class="f">build</span>()));
+    }
+
+    <span class="k">public void</span> <span class="f">delete</span>(<span class="t">String</span> id) {
+        table.<span class="f">deleteItem</span>(<span class="t">Key</span>.<span class="f">builder</span>()
+            .<span class="f">partitionValue</span>(id).<span class="f">build</span>());
+    }
+
+    <span class="k">public</span> <span class="t">List</span>&lt;<span class="t">Product</span>&gt; <span class="f">findByCategory</span>(<span class="t">String</span> cat) {
+        <span class="k">return</span> table.<span class="f">index</span>(<span class="s">"byCategory"</span>)
+            .<span class="f">query</span>(<span class="t">QueryConditional</span>.<span class="f">keyEqualTo</span>(
+                <span class="t">Key</span>.<span class="f">builder</span>().<span class="f">partitionValue</span>(cat).<span class="f">build</span>()))
+            .<span class="f">stream</span>()
+            .<span class="f">flatMap</span>(p -> p.<span class="f">items</span>().<span class="f">stream</span>())
+            .<span class="f">toList</span>();
+    }
+}</pre>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>28 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 21: DYNAMODB AVANCÉ — TRANSACTIONS & CONDITIONS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">07 · DynamoDB — niveau 2</div>
+  </div>
+  <div class="eyebrow">Cas avancé</div>
+  <h2 class="head">Écritures <em>conditionnelles</em> &amp; transactions</h2>
+  <p class="sub">DynamoDB ne supporte pas SQL, mais propose des conditions optimistes (équivalent du <code class="inline">UPDATE … WHERE version = ?</code>) et des transactions ACID jusqu'à 100 items répartis sur plusieurs tables.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Update conditionnel — verrouillage optimiste</div>
+      <pre><span class="k">public void</span> <span class="f">updatePrice</span>(<span class="t">String</span> id, <span class="t">BigDecimal</span> newPrice, <span class="k">long</span> expectedVersion) {
+    <span class="t">Product</span> p = table.<span class="f">getItem</span>(<span class="t">Key</span>.<span class="f">builder</span>()
+        .<span class="f">partitionValue</span>(id).<span class="f">build</span>());
+    p.<span class="f">setPrice</span>(newPrice);
+    p.<span class="f">setVersion</span>(expectedVersion + <span class="s">1</span>);
+
+    <span class="t">Expression</span> condition = <span class="t">Expression</span>.<span class="f">builder</span>()
+        .<span class="f">expression</span>(<span class="s">"version = :v"</span>)
+        .<span class="f">expressionValues</span>(<span class="t">Map</span>.<span class="f">of</span>(<span class="s">":v"</span>,
+            <span class="t">AttributeValue</span>.<span class="f">fromN</span>(
+                <span class="t">String</span>.<span class="f">valueOf</span>(expectedVersion))))
+        .<span class="f">build</span>();
+
+    <span class="k">try</span> {
+        table.<span class="f">updateItem</span>(<span class="t">UpdateItemEnhancedRequest</span>
+            .<span class="f">builder</span>(<span class="t">Product</span>.<span class="k">class</span>)
+            .<span class="f">item</span>(p)
+            .<span class="f">conditionExpression</span>(condition)
+            .<span class="f">build</span>());
+    } <span class="k">catch</span> (<span class="t">ConditionalCheckFailedException</span> e) {
+        <span class="k">throw new</span> <span class="t">OptimisticLockException</span>(id);
+    }
+}</pre>
+    </div>
+
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Transaction multi-tables</div>
+      <pre><span class="k">public void</span> <span class="f">transfer</span>(<span class="t">String</span> from, <span class="t">String</span> to, <span class="t">BigDecimal</span> amount) {
+
+    <span class="t">Account</span> src = accountTable.<span class="f">getItem</span>(<span class="t">Key</span>.<span class="f">builder</span>()
+        .<span class="f">partitionValue</span>(from).<span class="f">build</span>());
+    src.<span class="f">setBalance</span>(src.<span class="f">getBalance</span>().<span class="f">subtract</span>(amount));
+
+    <span class="t">Account</span> dst = accountTable.<span class="f">getItem</span>(<span class="t">Key</span>.<span class="f">builder</span>()
+        .<span class="f">partitionValue</span>(to).<span class="f">build</span>());
+    dst.<span class="f">setBalance</span>(dst.<span class="f">getBalance</span>().<span class="f">add</span>(amount));
+
+    <span class="t">Transaction</span> tx = <span class="t">Transaction</span>.<span class="f">builder</span>()
+        .<span class="f">id</span>(<span class="t">UUID</span>.<span class="f">randomUUID</span>().<span class="f">toString</span>())
+        .<span class="f">from</span>(from).<span class="f">to</span>(to).<span class="f">amount</span>(amount).<span class="f">build</span>();
+
+    enhanced.<span class="f">transactWriteItems</span>(b -> b
+        .<span class="f">addUpdateItem</span>(accountTable, src)
+        .<span class="f">addUpdateItem</span>(accountTable, dst)
+        .<span class="f">addPutItem</span>(txTable, tx));
+}
+
+<span class="c">// Tout réussit, ou rien — atomique côté DynamoDB</span></pre>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top:14px">
+    <div class="callout-title">Coût des transactions</div>
+    <p>Une transaction consomme <strong>2× les WCU</strong> d'écritures normales. Réservez-les aux opérations qui exigent réellement l'atomicité — pas pour de simples updates indépendants.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>29 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 22: SECTION DIVIDER SQS -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 08</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 08 / 12 — Cas d'usage</div>
+    <h1 class="title">SQS — files de<br>messages <em>asynchrones</em></h1>
+    <p class="sub">Producteur côté Spring, consommateur en long-polling, gestion du visibility timeout et des dead-letter queues.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>30 / 48</span>
+  </div>
+</section>
+
+<!-- ═══ NEW THEORY SLIDES SQS ═══ -->
+
+<!-- THEORY SQS-1: WHAT IS SQS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">08 · SQS — concepts</div>
+  </div>
+  <div class="eyebrow">Qu'est-ce que SQS ?</div>
+  <h2 class="head">File de messages <em>distribuée</em>, managée</h2>
+  <p class="sub">Simple Queue Service est le plus vieux service AWS (2006). C'est une file de messages durable, distribuée, à débit illimité. Son rôle : <strong>découpler</strong> producteurs et consommateurs, et lisser les pics de charge.</p>
+
+  <div class="arch">
+    <div class="arch-row">
+      <div class="arch-node spring">
+        <div class="arch-node-title">Producteurs</div>
+        <div class="arch-node-sub">API REST, services métier</div>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node aws">
+        <div class="arch-node-title">SQS Queue</div>
+        <div class="arch-node-sub">Stockage durable jusqu'à 14j</div>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node spring">
+        <div class="arch-node-title">Consommateurs</div>
+        <div class="arch-node-sub">Workers, Lambdas, conteneurs</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:18px">
+    <div class="card">
+      <div class="card-h"><span class="num">1</span>Découplage</div>
+      <p style="font-size:13.5px">Le producteur ne sait rien du consommateur. Si celui-ci tombe, les messages s'accumulent sans rien casser.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="num">2</span>Lissage de charge</div>
+      <p style="font-size:13.5px">Un pic de 10 000 req/s côté producteur peut être consommé à 100 req/s côté worker. La file absorbe.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="num">3</span>Résilience</div>
+      <p style="font-size:13.5px">Si un message échoue à être traité, il est automatiquement remis en file. Pas de perte.</p>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:18px">
+    <div class="callout-title">Cas d'usage typiques</div>
+    <p>Traitement asynchrone (envoi d'email, génération de PDF), tampon entre API et workers, fan-in d'événements depuis plusieurs producteurs, queue de jobs pour traitement long.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>31 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY SQS-2: STANDARD VS FIFO -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">08 · SQS — concepts</div>
+  </div>
+  <div class="eyebrow">Standard vs FIFO</div>
+  <h2 class="head">Deux types de <em>queues</em>, deux contrats</h2>
+  <p class="sub">SQS propose deux variantes très différentes. Le choix dépend du compromis qu'on est prêt à faire entre ordre/déduplication et débit.</p>
+
+  <table class="cmp">
+    <thead>
+      <tr>
+        <th>Critère</th>
+        <th>Standard</th>
+        <th>FIFO (suffixe <code class="inline">.fifo</code>)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Ordre</strong></td>
+        <td>Best-effort, pas garanti</td>
+        <td>Garanti dans un MessageGroup</td>
+      </tr>
+      <tr>
+        <td><strong>Livraison</strong></td>
+        <td>At-least-once (≥1)</td>
+        <td>Exactly-once (=1)</td>
+      </tr>
+      <tr>
+        <td><strong>Débit</strong></td>
+        <td>Illimité (millions de msg/s)</td>
+        <td>300 msg/s par défaut, 3000 en High-Throughput</td>
+      </tr>
+      <tr>
+        <td><strong>Déduplication</strong></td>
+        <td>Côté application</td>
+        <td>Native via MessageDeduplicationId (5 min)</td>
+      </tr>
+      <tr>
+        <td><strong>Coût</strong></td>
+        <td>Standard</td>
+        <td>~25% plus cher</td>
+      </tr>
+      <tr>
+        <td><strong>Cas d'usage</strong></td>
+        <td>99% des cas web/microservices</td>
+        <td>Workflows critiques avec ordre obligatoire</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid grid-2" style="margin-top:18px">
+    <div class="callout ok">
+      <div class="callout-title">Standard : ce qu'il faut savoir</div>
+      <p>Les duplications sont <strong>rares mais possibles</strong> (réseau qui retransmet). La parade obligatoire : le consommateur doit être <strong>idempotent</strong> — re-traiter le même message N fois doit donner le même résultat final.</p>
+    </div>
+    <div class="callout info">
+      <div class="callout-title">FIFO : MessageGroupId</div>
+      <p>L'ordre est garanti <strong>au sein d'un même groupe</strong>. Exemple : pour conserver l'ordre des actions par utilisateur, on met <code class="inline">groupId = userId</code>. Différents groupes sont traités en parallèle.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>32 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY SQS-3: MESSAGE LIFECYCLE -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">08 · SQS — concepts</div>
+  </div>
+  <div class="eyebrow">Cycle de vie d'un message</div>
+  <h2 class="head">Visibility timeout &amp; <em>dead-letter queue</em></h2>
+  <p class="sub">Le cycle de vie d'un message SQS est l'un des points les plus mal compris du service. C'est pourtant ce qui rend SQS robuste face aux crashs des consommateurs.</p>
+
+  <div class="arch">
+    <div class="arch-row">
+      <div class="arch-node" style="background:#FFE8DE; border-color:var(--accent)">
+        <div class="arch-node-title">1 · SendMessage</div>
+        <div class="arch-node-sub">Message visible dans la queue</div>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node" style="background:var(--info-soft); border-color:var(--info)">
+        <div class="arch-node-title">2 · ReceiveMessage</div>
+        <div class="arch-node-sub">Devient INVISIBLE pour visibilityTimeout</div>
+      </div>
+    </div>
+    <div class="arch-row"><div class="arch-arrow" style="font-size:14px">selon ce que fait le consommateur ↓</div></div>
+    <div class="arch-row">
+      <div class="arch-node" style="background:var(--ok-soft); border-color:var(--ok)">
+        <div class="arch-node-title">3a · DeleteMessage (succès)</div>
+        <div class="arch-node-sub">Disparaît définitivement</div>
+      </div>
+      <div class="arch-arrow">OU</div>
+      <div class="arch-node" style="background:var(--warn-soft); border-color:var(--warn)">
+        <div class="arch-node-title">3b · Crash / timeout</div>
+        <div class="arch-node-sub">Redevient visible, ReceiveCount++</div>
+      </div>
+    </div>
+    <div class="arch-row"><div class="arch-arrow" style="font-size:14px">si ReceiveCount &gt; maxReceiveCount ↓</div></div>
+    <div class="arch-row">
+      <div class="arch-node" style="background:var(--err-soft); border-color:var(--err)">
+        <div class="arch-node-title">4 · Dead-Letter Queue</div>
+        <div class="arch-node-sub">Message empoisonné isolé pour analyse</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:14px">
+    <div class="callout warn">
+      <div class="callout-title">Visibility timeout</div>
+      <p>Doit être <strong>supérieur</strong> au temps de traitement le plus long. Sinon, le message est re-livré pendant qu'on le traite encore → exécution double.</p>
+    </div>
+    <div class="callout warn">
+      <div class="callout-title">DLQ — ne JAMAIS l'ignorer</div>
+      <p>Une queue DLQ avec des messages dedans = un bug en prod. Toujours configurer une alarme CloudWatch sur <code class="inline">ApproximateNumberOfMessages &gt; 0</code>.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>33 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 23: SQS PRODUCER -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">08 · SQS — niveau 1</div>
+  </div>
+  <div class="eyebrow">Producteur — envoyer un message</div>
+  <h2 class="head">Découpler avec une <em>queue</em></h2>
+  <p class="sub">Cas typique : un controller REST reçoit une commande, dépose un événement dans SQS et répond immédiatement. Le traitement lourd se fait ailleurs, en arrière-plan.</p>
+
+  <pre><span class="k">@Service</span>
+<span class="k">public class</span> <span class="t">OrderEventPublisher</span> {
+
+    <span class="k">private final</span> <span class="t">SqsClient</span> sqs;
+    <span class="k">private final</span> <span class="t">ObjectMapper</span> mapper;
+    <span class="k">private final</span> <span class="t">String</span> queueUrl;
+
+    <span class="k">public</span> <span class="f">OrderEventPublisher</span>(<span class="t">SqsClient</span> sqs, <span class="t">ObjectMapper</span> m,
+                                <span class="k">@Value</span>(<span class="s">"${app.aws.sqs.orders-url}"</span>) <span class="t">String</span> q) {
+        <span class="k">this</span>.sqs = sqs; <span class="k">this</span>.mapper = m; <span class="k">this</span>.queueUrl = q;
+    }
+
+    <span class="k">public void</span> <span class="f">publish</span>(<span class="t">OrderCreatedEvent</span> event) {
+        <span class="k">try</span> {
+            <span class="t">SendMessageResponse</span> resp = sqs.<span class="f">sendMessage</span>(
+                <span class="t">SendMessageRequest</span>.<span class="f">builder</span>()
+                    .<span class="f">queueUrl</span>(queueUrl)
+                    .<span class="f">messageBody</span>(mapper.<span class="f">writeValueAsString</span>(event))
+                    .<span class="f">messageAttributes</span>(<span class="t">Map</span>.<span class="f">of</span>(
+                        <span class="s">"eventType"</span>, <span class="t">MessageAttributeValue</span>.<span class="f">builder</span>()
+                            .<span class="f">dataType</span>(<span class="s">"String"</span>)
+                            .<span class="f">stringValue</span>(<span class="s">"OrderCreated"</span>).<span class="f">build</span>(),
+                        <span class="s">"version"</span>, <span class="t">MessageAttributeValue</span>.<span class="f">builder</span>()
+                            .<span class="f">dataType</span>(<span class="s">"String"</span>)
+                            .<span class="f">stringValue</span>(<span class="s">"v1"</span>).<span class="f">build</span>()))
+                    .<span class="f">build</span>());
+
+            log.<span class="f">info</span>(<span class="s">"Event sent, messageId={}"</span>, resp.<span class="f">messageId</span>());
+
+        } <span class="k">catch</span> (<span class="t">JsonProcessingException</span> e) {
+            <span class="k">throw new</span> <span class="t">EventSerializationException</span>(e);
+        }
+    }
+}</pre>
+
+  <div class="grid grid-3" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h" style="font-size:15px">Queue standard</div>
+      <p style="font-size:13px">Throughput quasi illimité, ordre non garanti, livraison <em>au moins une fois</em>.</p>
+    </div>
+    <div class="card">
+      <div class="card-h" style="font-size:15px">Queue FIFO</div>
+      <p style="font-size:13px">Suffixe <code class="inline">.fifo</code>, ordre garanti, <em>exactly once</em>, 300 msg/s par défaut.</p>
+    </div>
+    <div class="card">
+      <div class="card-h" style="font-size:15px">Attributs</div>
+      <p style="font-size:13px">Métadonnées typées hors du body, filtrables côté SNS/EventBridge.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>34 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 24: SQS CONSUMER -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">08 · SQS — niveau 2</div>
+  </div>
+  <div class="eyebrow">Consommateur — long polling</div>
+  <h2 class="head">Boucle de consommation <em>robuste</em></h2>
+  <p class="sub">Un consommateur SQS doit : long-poller (pour réduire les coûts), traiter par lots, supprimer explicitement les messages traités, et laisser les autres devenir invisibles puis revisibles en cas d'erreur.</p>
+
+  <div class="split">
+    <div>
+      <pre><span class="k">@Component</span>
+<span class="k">public class</span> <span class="t">OrderEventConsumer</span> {
+
+    <span class="k">private final</span> <span class="t">SqsClient</span> sqs;
+    <span class="k">private final</span> <span class="t">OrderProcessor</span> processor;
+    <span class="k">private final</span> <span class="t">String</span> queueUrl;
+
+    <span class="k">@Scheduled</span>(fixedDelay = <span class="s">100</span>)
+    <span class="k">public void</span> <span class="f">poll</span>() {
+        <span class="t">ReceiveMessageResponse</span> resp = sqs.<span class="f">receiveMessage</span>(
+            <span class="t">ReceiveMessageRequest</span>.<span class="f">builder</span>()
+                .<span class="f">queueUrl</span>(queueUrl)
+                .<span class="f">maxNumberOfMessages</span>(<span class="s">10</span>)
+                .<span class="f">waitTimeSeconds</span>(<span class="s">20</span>)         <span class="c">// long polling</span>
+                .<span class="f">visibilityTimeout</span>(<span class="s">60</span>)
+                .<span class="f">messageAttributeNames</span>(<span class="s">"All"</span>)
+                .<span class="f">build</span>());
+
+        <span class="k">for</span> (<span class="t">Message</span> m : resp.<span class="f">messages</span>()) {
+            <span class="k">try</span> {
+                processor.<span class="f">handle</span>(m);
+                sqs.<span class="f">deleteMessage</span>(d -> d
+                    .<span class="f">queueUrl</span>(queueUrl)
+                    .<span class="f">receiptHandle</span>(m.<span class="f">receiptHandle</span>()));
+            } <span class="k">catch</span> (<span class="t">Exception</span> e) {
+                log.<span class="f">error</span>(<span class="s">"Échec, redelivery prévu"</span>, e);
+                <span class="c">// ne pas supprimer → re-livré après visibilityTimeout</span>
+            }
+        }
+    }
+}</pre>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-h"><span class="num">DLQ</span>Dead-Letter Queue</div>
+        <p>Configurer côté queue source : après <strong>N livraisons échouées</strong> (ex. 5), le message bascule automatiquement en DLQ. Ne jamais la consommer en silence — alerter dessus !</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><span class="num">VT</span>Visibility Timeout</div>
+        <p>Doit être <strong>supérieur</strong> au temps de traitement le plus long. Sinon le message est re-livré pendant qu'on le traite encore — double exécution garantie.</p>
+      </div>
+      <div class="callout warn" style="margin-top:14px">
+        <div class="callout-title">Idempotence</div>
+        <p>SQS standard livre <strong>au moins une fois</strong>. Le handler doit être idempotent (clé d'idempotence en base, dédup par messageId, etc.).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>35 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 25: SECTION DIVIDER SNS + slide SNS -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 09</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 09 / 12 — Cas d'usage</div>
+    <h1 class="title">SNS — pub/sub<br>&amp; <em>fan-out</em></h1>
+    <p class="sub">Publier une fois, livrer à N consommateurs : SQS, Lambda, e-mail, SMS, HTTPS. Le pattern fan-out classique sur AWS.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>36 / 48</span>
+  </div>
+</section>
+
+<!-- ═══ NEW THEORY SLIDES SNS ═══ -->
+
+<!-- THEORY SNS-1: WHAT IS SNS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">09 · SNS — concepts</div>
+  </div>
+  <div class="eyebrow">Qu'est-ce que SNS ?</div>
+  <h2 class="head">Pub/sub managé — <em>publish once, deliver to many</em></h2>
+  <p class="sub">Simple Notification Service implémente le pattern publish/subscribe. Un producteur publie un message à un <strong>topic</strong>. Tous les abonnés (subscribers) reçoivent leur propre copie, indépendamment des autres.</p>
+
+  <div class="split">
+    <div>
+      <div class="arch">
+        <div class="arch-row">
+          <div class="arch-node spring" style="flex:0.6">
+            <div class="arch-node-title">Publisher</div>
+            <div class="arch-node-sub">sns.publish()</div>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node aws" style="flex:0.6">
+            <div class="arch-node-title">SNS Topic</div>
+            <div class="arch-node-sub">orders-events</div>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div style="flex:1; display:grid; gap:6px">
+            <div class="arch-node" style="padding:6px"><div class="arch-node-sub">SQS Queue</div></div>
+            <div class="arch-node" style="padding:6px"><div class="arch-node-sub">Lambda</div></div>
+            <div class="arch-node" style="padding:6px"><div class="arch-node-sub">HTTPS endpoint</div></div>
+            <div class="arch-node" style="padding:6px"><div class="arch-node-sub">Email / SMS</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-h">Différence avec SQS</div>
+        <ul class="bullets">
+          <li><strong>SQS</strong> stocke et attend qu'on consomme. C'est un <em>tampon</em>.</li>
+          <li><strong>SNS</strong> distribue immédiatement à tous les abonnés. C'est un <em>diffuseur</em>.</li>
+          <li>Pattern combiné : SNS → plusieurs SQS pour avoir à la fois diffusion ET tamponnage.</li>
+        </ul>
+      </div>
+
+      <div class="card spring" style="margin-top:14px">
+        <div class="card-h">Cas d'usage typiques</div>
+        <ul class="bullets">
+          <li>Fan-out d'événements métier (commande → billing + analytics + email)</li>
+          <li>Alertes (CloudWatch → email / SMS / Slack)</li>
+          <li>Mobile push (intégration FCM, APNs)</li>
+          <li>Bus d'événements inter-services</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>37 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY SNS-2: PROTOCOLS & EVENTBRIDGE -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">09 · SNS — concepts</div>
+  </div>
+  <div class="eyebrow">Protocoles &amp; alternatives</div>
+  <h2 class="head">SNS vs <em>EventBridge</em> vs <em>Kinesis</em></h2>
+  <p class="sub">Plusieurs services AWS font du push d'événements. Bien les distinguer évite de surdimensionner — ou de se priver d'une fonctionnalité utile.</p>
+
+  <table class="cmp">
+    <thead>
+      <tr>
+        <th></th>
+        <th>SNS</th>
+        <th>EventBridge</th>
+        <th>Kinesis Data Streams</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Modèle</strong></td>
+        <td>Pub/sub fan-out</td>
+        <td>Bus d'événements</td>
+        <td>Stream ordonné</td>
+      </tr>
+      <tr>
+        <td><strong>Subscribers max</strong></td>
+        <td>12,5 millions</td>
+        <td>5 par règle, illimité de règles</td>
+        <td>Consumer groups parallèles</td>
+      </tr>
+      <tr>
+        <td><strong>Filtrage</strong></td>
+        <td>Filter policy basique</td>
+        <td>Pattern matching avancé</td>
+        <td>Côté consommateur</td>
+      </tr>
+      <tr>
+        <td><strong>Retention</strong></td>
+        <td>Aucune (push immédiat)</td>
+        <td>Archive optionnelle</td>
+        <td>24h à 365 jours</td>
+      </tr>
+      <tr>
+        <td><strong>Replay</strong></td>
+        <td>Non</td>
+        <td>Oui (depuis archive)</td>
+        <td>Oui (seek dans le stream)</td>
+      </tr>
+      <tr>
+        <td><strong>Ordre</strong></td>
+        <td>Standard ou FIFO</td>
+        <td>Non garanti</td>
+        <td>Garanti par shard</td>
+      </tr>
+      <tr>
+        <td><strong>Sources tierces</strong></td>
+        <td>Limitées</td>
+        <td>SaaS (Datadog, Zendesk…)</td>
+        <td>Non</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid grid-3" style="margin-top:18px">
+    <div class="callout ok">
+      <div class="callout-title">Choisir SNS</div>
+      <p>Pour un fan-out simple, peu d'abonnés stables, latence minimale.</p>
+    </div>
+    <div class="callout info">
+      <div class="callout-title">Choisir EventBridge</div>
+      <p>Pour un vrai bus métier, multi-comptes, multi-règles, replay possible.</p>
+    </div>
+    <div class="callout warn">
+      <div class="callout-title">Choisir Kinesis</div>
+      <p>Pour de la donnée à très haut débit, ordonnée, avec analyse temps réel.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>38 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 26: SNS FANOUT -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">09 · SNS</div>
+  </div>
+  <div class="eyebrow">Pattern fan-out SNS → SQS</div>
+  <h2 class="head">Un événement, <em>plusieurs abonnés</em></h2>
+  <p class="sub">SNS publie un événement à un <em>topic</em>. Plusieurs queues SQS y sont abonnées et reçoivent chacune leur copie. Chaque service consomme à son rythme.</p>
+
+  <div class="arch" style="margin-bottom:18px">
+    <div class="arch-row">
+      <div class="arch-node spring">
+        <div class="arch-node-title">OrderService (Spring)</div>
+        <div class="arch-node-sub">sns.publish(...)</div>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-node aws">
+        <div class="arch-node-title">SNS Topic</div>
+        <div class="arch-node-sub">orders-created</div>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div style="flex:1.5; display:grid; gap:8px">
+        <div class="arch-node" style="padding:8px"><div class="arch-node-sub">SQS — billing-queue</div></div>
+        <div class="arch-node" style="padding:8px"><div class="arch-node-sub">SQS — analytics-queue</div></div>
+        <div class="arch-node" style="padding:8px"><div class="arch-node-sub">SQS — email-queue</div></div>
+      </div>
+    </div>
+  </div>
+
+  <pre><span class="k">@Service</span>
+<span class="k">public class</span> <span class="t">OrderEventBus</span> {
+
+    <span class="k">private final</span> <span class="t">SnsClient</span> sns;
+    <span class="k">private final</span> <span class="t">ObjectMapper</span> mapper;
+    <span class="k">private final</span> <span class="t">String</span> topicArn;
+
+    <span class="k">public void</span> <span class="f">publishOrderCreated</span>(<span class="t">OrderCreatedEvent</span> event) <span class="k">throws</span> <span class="t">Exception</span> {
+
+        <span class="t">PublishRequest</span> req = <span class="t">PublishRequest</span>.<span class="f">builder</span>()
+            .<span class="f">topicArn</span>(topicArn)
+            .<span class="f">message</span>(mapper.<span class="f">writeValueAsString</span>(event))
+            .<span class="f">subject</span>(<span class="s">"order.created"</span>)
+            .<span class="f">messageAttributes</span>(<span class="t">Map</span>.<span class="f">of</span>(
+                <span class="s">"eventType"</span>, <span class="t">MessageAttributeValue</span>.<span class="f">builder</span>()
+                    .<span class="f">dataType</span>(<span class="s">"String"</span>)
+                    .<span class="f">stringValue</span>(<span class="s">"OrderCreated"</span>).<span class="f">build</span>(),
+                <span class="s">"country"</span>, <span class="t">MessageAttributeValue</span>.<span class="f">builder</span>()
+                    .<span class="f">dataType</span>(<span class="s">"String"</span>)
+                    .<span class="f">stringValue</span>(event.<span class="f">country</span>()).<span class="f">build</span>()))
+            .<span class="f">build</span>();
+
+        <span class="t">PublishResponse</span> resp = sns.<span class="f">publish</span>(req);
+        log.<span class="f">info</span>(<span class="s">"Published messageId={}"</span>, resp.<span class="f">messageId</span>());
+    }
+}</pre>
+
+  <div class="callout info" style="margin-top:14px">
+    <div class="callout-title">Subscription filter policy</div>
+    <p>Chaque abonnement SQS peut filtrer côté SNS avec une <em>filter policy</em> JSON sur les attributs. Exemple : la queue <code class="inline">eu-billing-queue</code> ne reçoit que les events avec <code class="inline">country: ["FR","DE","BE"]</code>.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>39 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 27: SECTION DIVIDER LAMBDA + slide intro -->
+<section class="slide section-divider">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">Partie 10</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+    <div class="eyebrow">Partie 10 / 12 — Cas d'usage</div>
+    <h1 class="title">Lambda — invoquer<br>une <em>fonction</em> depuis Spring</h1>
+    <p class="sub">Sync, async, et avec InvocationType. Quand utiliser Lambda comme service utilitaire appelé par votre application Spring.</p>
+  </div>
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>40 / 48</span>
+  </div>
+</section>
+
+<!-- ═══ NEW THEORY SLIDES LAMBDA ═══ -->
+
+<!-- THEORY LAMBDA-1: WHAT IS LAMBDA -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">10 · Lambda — concepts</div>
+  </div>
+  <div class="eyebrow">Qu'est-ce que Lambda ?</div>
+  <h2 class="head">Function-as-a-Service — <em>pas de serveur, pas de gestion</em></h2>
+  <p class="sub">AWS Lambda exécute du code <strong>à la demande</strong> en réponse à un événement, sans qu'on provisionne ni gère de serveur. On uploade du code, on définit un trigger, AWS s'occupe du reste : OS, runtime, scale, monitoring.</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h">Le modèle Lambda</div>
+      <ul class="bullets">
+        <li><strong>Function</strong> — unité de déploiement (zip ou image Docker)</li>
+        <li><strong>Handler</strong> — fonction d'entrée appelée par AWS</li>
+        <li><strong>Event</strong> — JSON déclencheur reçu en paramètre</li>
+        <li><strong>Runtime</strong> — Node, Python, Java, Go, .NET, Ruby, custom</li>
+        <li><strong>Concurrency</strong> — N exécutions parallèles, automatique</li>
+        <li><strong>Timeout</strong> — max 15 minutes par invocation</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Limites techniques</div>
+      <ul class="bullets">
+        <li>Mémoire : 128 Mo à 10 240 Mo (CPU proportionnel)</li>
+        <li>Disque <code class="inline">/tmp</code> : 512 Mo à 10 Go</li>
+        <li>Taille du paquet : 50 Mo zippé, 250 Mo non-zippé, 10 Go en image</li>
+        <li>Payload : 6 Mo (sync), 256 Ko (async)</li>
+        <li>Variables d'env : 4 Ko</li>
+        <li>Concurrency par défaut : 1000 (relevable sur demande)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:18px">
+    <div class="callout-title">Quand utiliser Lambda ?</div>
+    <p>Traitement événementiel (transformer une image uploadée), API backend léger (avec API Gateway), automatisation IT (cron, réponse à un événement CloudWatch), glue code entre services AWS. Pas pour des workloads stateful, longs (&gt;15 min), ou très sensibles au cold start.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>41 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY LAMBDA-2: EXECUTION & TRIGGERS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">10 · Lambda — concepts</div>
+  </div>
+  <div class="eyebrow">Modèle d'exécution</div>
+  <h2 class="head">Triggers &amp; cycle <em>de vie</em></h2>
+  <p class="sub">Une fonction Lambda ne tourne jamais "en permanence". Elle est démarrée à la demande par un <strong>trigger</strong>, exécutée, puis l'environnement est gelé pour réutilisation éventuelle.</p>
+
+  <div class="split">
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Cycle d'une invocation</div>
+      <div class="arch">
+        <div class="arch-row">
+          <div class="arch-node aws"><div class="arch-node-title">1 · Event reçu</div></div>
+        </div>
+        <div class="arch-row"><div class="arch-arrow">↓</div></div>
+        <div class="arch-row">
+          <div class="arch-node" style="background:var(--warn-soft); border-color:var(--warn)"><div class="arch-node-title">2 · Init (cold start ?)</div><div class="arch-node-sub">init container + runtime</div></div>
+        </div>
+        <div class="arch-row"><div class="arch-arrow">↓</div></div>
+        <div class="arch-row">
+          <div class="arch-node spring"><div class="arch-node-title">3 · Invoke handler</div><div class="arch-node-sub">votre code</div></div>
+        </div>
+        <div class="arch-row"><div class="arch-arrow">↓</div></div>
+        <div class="arch-row">
+          <div class="arch-node" style="background:var(--info-soft); border-color:var(--info)"><div class="arch-node-title">4 · Freeze ou Shutdown</div><div class="arch-node-sub">env gardé chaud ~5–15 min</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Triggers fréquents</div>
+      <ul class="bullets">
+        <li><strong>API Gateway</strong> — HTTP/REST → Lambda</li>
+        <li><strong>S3</strong> — sur PutObject / DeleteObject</li>
+        <li><strong>SQS</strong> — Lambda consomme la file automatiquement</li>
+        <li><strong>SNS</strong> — chaque message du topic invoque la Lambda</li>
+        <li><strong>DynamoDB Streams</strong> — sur INSERT / MODIFY / REMOVE</li>
+        <li><strong>EventBridge</strong> — règles ou planning cron</li>
+        <li><strong>CloudWatch Logs</strong> — sur pattern de log</li>
+        <li><strong>SDK direct</strong> — depuis n'importe quel client AWS (notre cas)</li>
+      </ul>
+
+      <div class="callout info" style="margin-top:14px">
+        <div class="callout-title">Trois modes d'invocation</div>
+        <p><strong>Synchronous</strong> (RequestResponse) — on attend le résultat. <strong>Asynchronous</strong> (Event) — fire-and-forget avec retries internes. <strong>Stream-based</strong> — polling automatique de SQS/Kinesis.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>42 / 48</span>
+  </div>
+</section>
+
+<!-- THEORY LAMBDA-3: COLD START -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">10 · Lambda — concepts</div>
+  </div>
+  <div class="eyebrow">Cold start</div>
+  <h2 class="head">La grande question des <em>fonctions Lambda Java</em></h2>
+  <p class="sub">Première invocation d'une Lambda : AWS doit télécharger le code, démarrer le runtime, initialiser la JVM. C'est le <strong>cold start</strong>. Pour Java, il peut dépasser 1 seconde — un problème pour les chemins critiques.</p>
+
+  <table class="cmp">
+    <thead>
+      <tr>
+        <th>Runtime</th>
+        <th>Cold start typique</th>
+        <th>Warm start</th>
+        <th>Mémoire min recommandée</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Node.js</strong></td><td>100–300 ms</td><td>&lt; 10 ms</td><td>128 Mo</td></tr>
+      <tr><td><strong>Python</strong></td><td>150–400 ms</td><td>&lt; 10 ms</td><td>128 Mo</td></tr>
+      <tr><td><strong>Go (binaire)</strong></td><td>100–200 ms</td><td>&lt; 5 ms</td><td>128 Mo</td></tr>
+      <tr><td><strong>Java (JVM)</strong></td><td>1–3 s</td><td>&lt; 50 ms</td><td>512 Mo+</td></tr>
+      <tr><td><strong>Java + SnapStart</strong></td><td>~200 ms</td><td>&lt; 50 ms</td><td>512 Mo+</td></tr>
+      <tr><td><strong>.NET Core</strong></td><td>800 ms–2 s</td><td>&lt; 20 ms</td><td>512 Mo+</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid grid-3" style="margin-top:18px">
+    <div class="card">
+      <div class="card-h"><span class="num">1</span>SnapStart</div>
+      <p style="font-size:13.5px">Pour Java : AWS prend un snapshot de la JVM initialisée et le restaure à chaque cold start. Cold start divisé par 10. Gratuit.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="num">2</span>Provisioned Concurrency</div>
+      <p style="font-size:13.5px">Garde N instances toujours chaudes. Plus de cold start, mais on paie la concurrence pré-provisionnée.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="num">3</span>Mémoire ↗</div>
+      <p style="font-size:13.5px">Plus de mémoire = plus de CPU alloué. Passer de 128 à 512 Mo peut diviser le cold start par 3 sans coder une ligne.</p>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top:14px">
+    <div class="callout-title">Bonne pratique</div>
+    <p>Initialiser les clients AWS SDK <strong>en dehors</strong> du handler, dans le corps de la classe. Ils sont alors créés une seule fois lors de l'init, puis réutilisés à chaque invocation chaude. Gain typique : 200–500 ms par appel.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>43 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 28: LAMBDA INVOKE -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">10 · Lambda</div>
+  </div>
+  <div class="eyebrow">Invocation depuis Spring</div>
+  <h2 class="head">RequestResponse vs <em>Event</em></h2>
+  <p class="sub">Trois modes d'invocation. <code class="inline">RequestResponse</code> bloque et renvoie le résultat. <code class="inline">Event</code> publie et oublie. <code class="inline">DryRun</code> valide juste les droits IAM.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Cas 1 — Invocation synchrone</div>
+      <pre><span class="k">@Service</span>
+<span class="k">public class</span> <span class="t">ImageThumbnailer</span> {
+
+    <span class="k">private final</span> <span class="t">LambdaClient</span> lambda;
+    <span class="k">private final</span> <span class="t">ObjectMapper</span> mapper;
+
+    <span class="k">public</span> <span class="t">ThumbnailResult</span> <span class="f">generate</span>(<span class="t">String</span> s3Key) <span class="k">throws</span> <span class="t">Exception</span> {
+
+        <span class="t">String</span> payload = mapper.<span class="f">writeValueAsString</span>(
+            <span class="t">Map</span>.<span class="f">of</span>(<span class="s">"bucket"</span>, <span class="s">"utopios-uploads"</span>,
+                   <span class="s">"key"</span>, s3Key,
+                   <span class="s">"size"</span>, <span class="s">200</span>));
+
+        <span class="t">InvokeResponse</span> resp = lambda.<span class="f">invoke</span>(
+            <span class="t">InvokeRequest</span>.<span class="f">builder</span>()
+                .<span class="f">functionName</span>(<span class="s">"thumbnailer-prod"</span>)
+                .<span class="f">invocationType</span>(<span class="t">InvocationType</span>.<span class="t">REQUEST_RESPONSE</span>)
+                .<span class="f">payload</span>(<span class="t">SdkBytes</span>.<span class="f">fromUtf8String</span>(payload))
+                .<span class="f">build</span>());
+
+        <span class="k">if</span> (resp.<span class="f">functionError</span>() != <span class="k">null</span>) {
+            <span class="k">throw new</span> <span class="t">LambdaInvocationException</span>(
+                resp.<span class="f">payload</span>().<span class="f">asUtf8String</span>());
+        }
+
+        <span class="k">return</span> mapper.<span class="f">readValue</span>(
+            resp.<span class="f">payload</span>().<span class="f">asUtf8String</span>(),
+            <span class="t">ThumbnailResult</span>.<span class="k">class</span>);
+    }
+}</pre>
+    </div>
+
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Cas 2 — Fire-and-forget</div>
+      <pre><span class="k">public void</span> <span class="f">triggerNightlyReport</span>(<span class="t">LocalDate</span> day) <span class="k">throws</span> <span class="t">Exception</span> {
+
+    lambda.<span class="f">invoke</span>(<span class="t">InvokeRequest</span>.<span class="f">builder</span>()
+        .<span class="f">functionName</span>(<span class="s">"daily-report"</span>)
+        .<span class="f">invocationType</span>(<span class="t">InvocationType</span>.<span class="t">EVENT</span>)
+        .<span class="f">payload</span>(<span class="t">SdkBytes</span>.<span class="f">fromUtf8String</span>(
+            mapper.<span class="f">writeValueAsString</span>(
+                <span class="t">Map</span>.<span class="f">of</span>(<span class="s">"date"</span>, day.<span class="f">toString</span>()))))
+        .<span class="f">build</span>());
+
+    <span class="c">// Lambda exécute en arrière-plan,</span>
+    <span class="c">// retries internes gérés par AWS</span>
+}</pre>
+
+      <div class="callout info" style="margin-top:14px">
+        <div class="callout-title">Async natif</div>
+        <p>Pour piloter <em>plusieurs</em> Lambdas en parallèle, utilisez <code class="inline">LambdaAsyncClient</code> et collectez les <code class="inline">CompletableFuture</code> avec <code class="inline">CompletableFuture.allOf(...)</code>.</p>
+      </div>
+
+      <div class="callout warn" style="margin-top:14px">
+        <div class="callout-title">Cold start</div>
+        <p>Première invocation d'une Lambda Java : 1 à 3 s. Pour les chemins critiques, prévoir <strong>Provisioned Concurrency</strong> ou SnapStart.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>44 / 48</span>
+  </div>
+</section>
+
+<!-- ═══ NEW SLIDES SPRING CLOUD AWS ═══ -->
+
+<!-- SCAWS-1: WHAT IS SPRING CLOUD AWS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">11 · Spring Cloud AWS</div>
+  </div>
+  <div class="eyebrow">Alternative idiomatique</div>
+  <h2 class="head">Spring Cloud AWS — <em>auto-configuration</em> Spring</h2>
+  <p class="sub">Awspring (anciennement Spring Cloud AWS) est un wrapper Spring Boot par-dessus le SDK v2. Il fournit des starters, de l'auto-configuration, des templates familiers et l'intégration avec les abstractions Spring (annotations, listeners, properties).</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><span class="num">SDK V2</span>Code de ce support</div>
+      <pre style="margin-top:8px; font-size:11.5px"><span class="k">@Bean</span>
+<span class="k">public</span> <span class="t">S3Client</span> <span class="f">s3</span>() {
+    <span class="k">return</span> <span class="t">S3Client</span>.<span class="f">builder</span>()
+        .<span class="f">region</span>(<span class="t">Region</span>.<span class="t">EU_WEST_3</span>)
+        .<span class="f">credentialsProvider</span>(
+            <span class="t">DefaultCredentialsProvider</span>.<span class="f">create</span>())
+        .<span class="f">build</span>();
+}
+
+<span class="c">// + 30 lignes de configuration manuelle</span>
+<span class="c">// + gestion des timeouts</span>
+<span class="c">// + gestion du HTTP client</span></pre>
+      <div class="tags" style="margin-top:8px">
+        <span class="tag">Explicite</span>
+        <span class="tag">Contrôle total</span>
+        <span class="tag">Verbose</span>
+      </div>
+    </div>
+
+    <div class="card spring">
+      <div class="card-h"><span class="num">SCAWS</span>Avec Awspring</div>
+      <pre style="margin-top:8px; font-size:11.5px"><span class="c"># application.yml</span>
+<span class="k">spring:</span>
+  <span class="k">cloud:</span>
+    <span class="k">aws:</span>
+      <span class="k">region:</span>
+        <span class="k">static:</span> <span class="s">eu-west-3</span>
+      <span class="k">credentials:</span>
+        <span class="k">profile-name:</span> <span class="s">default</span>
+
+<span class="c">// Spring expose S3Client en bean automatiquement</span>
+<span class="k">@Service</span>
+<span class="k">public class</span> <span class="t">MyService</span> {
+    <span class="k">private final</span> <span class="t">S3Client</span> s3;
+    <span class="c">// injection directe, zéro config Java</span>
+}</pre>
+      <div class="tags" style="margin-top:8px">
+        <span class="tag spring">Auto-config</span>
+        <span class="tag spring">Conventions</span>
+        <span class="tag spring">Concis</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:14px">
+    <div class="callout-title">Dépendance Maven</div>
+    <p><code class="inline">io.awspring.cloud:spring-cloud-aws-starter-s3</code> (v3.x). Un starter par service : <code class="inline">-sqs</code>, <code class="inline">-sns</code>, <code class="inline">-dynamodb</code>, <code class="inline">-secrets-manager</code>, <code class="inline">-parameter-store</code>, <code class="inline">-ses</code>.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>45 / 48</span>
+  </div>
+</section>
+
+<!-- SCAWS-2: SQS LISTENER & VALUE FROM SECRETS -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">11 · Spring Cloud AWS</div>
+  </div>
+  <div class="eyebrow">Fonctionnalités phares</div>
+  <h2 class="head">@SqsListener, secrets <em>et parameter store</em></h2>
+  <p class="sub">Là où Awspring brille vraiment, c'est sur les patterns Spring : annotations pour les listeners SQS, injection de secrets via <code class="inline">@Value</code>, abstractions <code class="inline">S3Resource</code> compatibles avec <code class="inline">ResourceLoader</code>.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <div class="card-h" style="margin-bottom:10px">SQS Listener annoté</div>
+      <pre><span class="k">@Component</span>
+<span class="k">public class</span> <span class="t">OrderListener</span> {
+
+    <span class="k">@SqsListener</span>(<span class="s">"orders-queue"</span>)
+    <span class="k">public void</span> <span class="f">onOrder</span>(<span class="t">OrderCreatedEvent</span> event) {
+        log.<span class="f">info</span>(<span class="s">"Reçu : {}"</span>, event.<span class="f">orderId</span>());
+        <span class="c">// désérialisation auto, acquittement auto</span>
+        <span class="c">// retry &amp; DLQ gérés par config YAML</span>
+    }
+}</pre>
+      <p style="font-size:13px; margin-top:8px">Compare à 60 lignes de boucle de polling manuelle (notre slide 24).</p>
+    </div>
+
+    <div>
+      <div class="card-h" style="margin-bottom:10px">Secrets &amp; config externalisés</div>
+      <pre><span class="c"># bootstrap.yml — chargé avant l'app</span>
+<span class="k">spring:</span>
+  <span class="k">config:</span>
+    <span class="k">import:</span>
+      - <span class="s">aws-secretsmanager:utopios/db</span>
+      - <span class="s">aws-parameterstore:/utopios/app/</span>
+
+<span class="c">// Injection directe</span>
+<span class="k">@Value</span>(<span class="s">"${db.password}"</span>)
+<span class="k">private</span> <span class="t">String</span> dbPassword;
+
+<span class="k">@Value</span>(<span class="s">"${utopios.feature.beta}"</span>)
+<span class="k">private boolean</span> betaEnabled;</pre>
+      <p style="font-size:13px; margin-top:8px">Les valeurs viennent de Secrets Manager / Parameter Store. Refresh automatique possible.</p>
+    </div>
+  </div>
+
+  <div class="callout warn" style="margin-top:14px">
+    <div class="callout-title">Quand choisir le SDK v2 brut plutôt qu'Awspring ?</div>
+    <p>Quand on a besoin de <strong>contrôle fin</strong> (interceptors custom, HTTP client tuné, plusieurs régions simultanément), quand on veut <strong>limiter les dépendances</strong> (Awspring tire pas mal de transitives), ou pour comprendre <strong>ce qui se passe vraiment</strong> sous le capot — ce qui est le but pédagogique de ce support.</p>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>46 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 29: BONNES PRATIQUES -->
+<section class="slide">
+  <div class="top">
+    <div class="brand"><div class="brand-mark">U</div><div class="brand-name">Utopios · <span>AWS SDK v2 + Spring</span></div></div>
+    <div class="top-meta">11 · Synthèse</div>
+  </div>
+  <div class="eyebrow">Bonnes pratiques</div>
+  <h2 class="head">Dix règles à <em>retenir</em></h2>
+  <p class="sub">Synthèse opérationnelle issue de la formation. À garder sous le coude lors des revues de code et des audits AWS.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <ul class="bullets">
+        <li><strong>Un seul client par service</strong> — déclarer en <code class="inline">@Bean</code>, jamais instancier dans une méthode.</li>
+        <li><strong>DefaultCredentialsProvider</strong> partout — pas de clés en dur, jamais.</li>
+        <li><strong>IAM Roles</strong> en prod — EC2/ECS/EKS via IRSA, jamais d'access key.</li>
+        <li><strong>Trois timeouts cohérents</strong> — connection &lt; attempt &lt; total (incluant retries).</li>
+        <li><strong>Retries adaptatifs</strong> — <code class="inline">RetryMode.ADAPTIVE</code> en environnement saturé.</li>
+      </ul>
+    </div>
+    <div>
+      <ul class="bullets">
+        <li><strong>Idempotence côté consommateur SQS</strong> — au moins une fois par défaut.</li>
+        <li><strong>DLQ + alarmes CloudWatch</strong> — sur DLQ &gt; 0, page l'astreinte.</li>
+        <li><strong>Paginators</strong> systématiquement — jamais de boucle <code class="inline">while(token!=null)</code> à la main.</li>
+        <li><strong>Presigned URLs</strong> pour les uploads frontend — pas de proxy via le backend.</li>
+        <li><strong>LocalStack</strong> en test — <code class="inline">endpointOverride</code> + profil Spring <code class="inline">local</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:20px">
+    <div class="stat">
+      <div class="stat-num">1</div>
+      <div class="stat-lbl">Client par service<br>partagé dans toute l'app</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">3</div>
+      <div class="stat-lbl">Timeouts à régler<br>connection / attempt / total</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">0</div>
+      <div class="stat-lbl">Access key en dur<br>dans une application en prod</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>utopios.com</span>
+    <span class="pn"><span class="pn-dot"></span>47 / 48</span>
+  </div>
+</section>
+
+<!-- SLIDE 30: CLOSING -->
+<section class="slide cover">
+  <div>
+    <div class="cover-tag">Utopios · Formation Cloud Java · 2026</div>
+  </div>
+  <div>
+    <h1 style="font-size:84px"><em>Merci.</em><br>Questions ?</h1>
+  </div>
+  <div class="cover-meta">
+    <div><span class="label">Ressources</span><span class="value">docs.aws.amazon.com/sdk-for-java/latest/developer-guide</span></div>
+    <div><span class="label">Code source</span><span class="value">github.com/aws/aws-sdk-java-v2</span></div>
+    <div><span class="label">Contact</span><span class="value">formation@utopios.com</span></div>
+  </div>
+</section>
+
+</div>
+
+<div class="nav">
+  <button onclick="prev()">←</button>
+  <button onclick="next()">→</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let idx = 0;
+  function show(n) {
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'out');
+      if (i === n) s.classList.add('active');
+      else if (i < n) s.classList.add('out');
+    });
+    idx = n;
+  }
+  function next() { if (idx < slides.length - 1) show(idx + 1); }
+  function prev() { if (idx > 0) show(idx - 1); }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') next();
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
+  });
+</script>
+</body>
+</html>

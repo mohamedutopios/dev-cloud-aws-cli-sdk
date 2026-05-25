@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: utopios-shop
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+app:
+  aws:
+    region: ${AWS_REGION:eu-west-3}
+    s3:
+      bucket-images: ${APP_S3_BUCKET_IMAGES:utopios-shop-images-changez-moi}
+    dynamodb:
+      table-products: ${APP_DDB_PRODUCTS:utopios-products}
+    sqs:
+      orders-queue-url: ${APP_SQS_ORDERS_URL:}
+    sns:
+      orders-topic-arn: ${APP_SNS_ORDERS_TOPIC:}
+    lambda:
+      thumbnailer-name: ${APP_LAMBDA_THUMB:utopios-thumbnailer}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.utopios.shop: DEBUG
+    software.amazon.awssdk: INFO

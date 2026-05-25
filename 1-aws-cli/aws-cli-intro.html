@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>AWS CLI · Introduction · Utopios</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAF7;
+    --ink: #1A1A1A;
+    --ink-soft: #4A4A4A;
+    --ink-mute: #7A7A7A;
+    --line: #E5E2DA;
+    --line-soft: #EFEDE6;
+    --accent: #0078D4;
+    --accent-2: #00E5FF;
+    --accent-soft: #E6F2FB;
+    --code-bg: #1A1A1A;
+    --code-text: #F5F2EA;
+    --code-comment: #8A8678;
+    --code-accent: #7AB8E6;
+    --code-string: #B8D88C;
+    --code-key: #00E5FF;
+    --ok: #2D8659;
+    --warn: #B86E00;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: 'Manrope', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { overflow: hidden; }
+  .deck { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .25s ease; padding: 56px 88px 88px; display: flex; flex-direction: column; }
+  .slide.active { opacity: 1; pointer-events: auto; }
+
+  .brand { position: absolute; top: 28px; left: 88px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-mute); letter-spacing: .02em; }
+  .brand .u { width: 26px; height: 26px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: 'Fraunces', serif; font-weight: 700; font-size: 16px; border-radius: 4px; }
+  .brand b { color: var(--ink); font-weight: 600; }
+
+  .footer { position: absolute; bottom: 24px; left: 88px; right: 88px; display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-mute); letter-spacing: .04em; pointer-events: none; }
+  .footer .pgn { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  h1.section-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 68px; line-height: 1.02; letter-spacing: -.02em; }
+  h2.slide-title { font-family: 'Fraunces', serif; font-weight: 600; font-size: 40px; line-height: 1.08; letter-spacing: -.015em; margin-top: 38px; margin-bottom: 22px; max-width: 80%; }
+  h3 { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 10px; }
+  p, li { font-size: 15.5px; line-height: 1.55; color: var(--ink-soft); }
+  ul { padding-left: 0; list-style: none; }
+  ul li { padding-left: 22px; position: relative; margin-bottom: 8px; }
+  ul li::before { content: ""; position: absolute; left: 0; top: .7em; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+  strong { color: var(--ink); font-weight: 600; }
+
+  .cover { background: var(--ink); color: var(--bg); }
+  .cover h1 { font-family: 'Fraunces', serif; font-weight: 700; font-size: 96px; line-height: 1; letter-spacing: -.025em; margin-top: auto; max-width: 90%; }
+  .cover .brand .u { background: var(--bg); color: var(--ink); }
+  .cover .brand, .cover .footer { color: rgba(250,250,247,.55); }
+  .cover .brand b { color: var(--bg); }
+  .cover .meta { margin-top: 24px; display: flex; gap: 32px; font-size: 14px; color: rgba(250,250,247,.65); font-family: 'JetBrains Mono', monospace; letter-spacing: .02em; }
+  .cover .meta span::before { content: "▸ "; color: var(--accent-2); }
+  .cover .accent-line { width: 80px; height: 4px; background: var(--accent); margin-bottom: 32px; }
+  .cover .subtitle { font-family: 'Manrope'; font-size: 22px; color: rgba(250,250,247,.75); margin-top: 24px; max-width: 75%; line-height: 1.4; }
+
+  .divider { background: var(--ink); color: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .divider .accent-line { width: 60px; height: 4px; background: var(--accent); margin-bottom: 24px; }
+  .divider .chip { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: rgba(250,250,247,.55); margin-bottom: 12px; letter-spacing: .15em; }
+  .divider h1 { color: var(--bg); }
+  .divider .brand .u { background: var(--bg); color: var(--ink); }
+  .divider .brand, .divider .footer { color: rgba(250,250,247,.55); }
+  .divider .brand b { color: var(--bg); }
+
+  .content { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 8px; min-height: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; }
+
+  pre { background: var(--code-bg); color: var(--code-text); font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; padding: 18px 22px; border-radius: 6px; overflow: hidden; position: relative; }
+  pre .c { color: var(--code-comment); font-style: italic; }
+  pre .k { color: var(--code-key); }
+  pre .s { color: var(--code-string); }
+  pre .a { color: var(--code-accent); }
+  pre .o { color: #E89BC9; }
+  pre.with-label { padding-top: 32px; }
+  pre.with-label::before { content: attr(data-label); position: absolute; top: 9px; left: 22px; font-size: 11px; letter-spacing: .12em; color: var(--code-comment); text-transform: uppercase; }
+
+  .card { background: white; border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; }
+  .card.with-icon { padding-top: 20px; }
+  .card h3 { margin-bottom: 6px; color: var(--ink); font-size: 13px; }
+  .card .icon { width: 36px; height: 36px; background: var(--accent-soft); color: var(--accent); border-radius: 6px; display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+  .card p { font-size: 14px; color: var(--ink-soft); }
+  .card pre { font-size: 11.5px; padding: 11px 13px; margin-top: 8px; }
+
+  .tag { display: inline-block; background: var(--accent-soft); color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 3px; letter-spacing: .05em; font-weight: 600; }
+  .tag.dark { background: var(--ink); color: var(--bg); }
+  .tag.ok { background: #E8F4ED; color: var(--ok); }
+  .tag.warn { background: #FFF4DC; color: var(--warn); }
+  .tag.cyan { background: rgba(0,229,255,.15); color: #0098AA; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { font-family: 'Manrope'; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-mute); font-weight: 600; }
+  td { color: var(--ink-soft); }
+  td code, p code, li code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--line-soft); padding: 2px 6px; border-radius: 3px; color: var(--ink); }
+
+  .closing { background: var(--ink); color: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .closing h1 { font-family: 'Fraunces', serif; font-weight: 700; font-size: 96px; color: var(--bg); }
+  .closing .accent-line { width: 80px; height: 4px; background: var(--accent); margin: 32px auto; }
+  .closing p { color: rgba(250,250,247,.7); font-size: 20px; max-width: 60%; margin: 0 auto; }
+  .closing .brand .u { background: var(--bg); color: var(--ink); }
+  .closing .brand, .closing .footer { color: rgba(250,250,247,.55); }
+  .closing .brand b { color: var(--bg); }
+
+  .callout { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 4px; }
+  .callout p { color: var(--ink); font-size: 13.5px; }
+  .callout strong { color: var(--accent); }
+
+  /* Navigation visible */
+  .nav {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 50px;
+    padding: 6px 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.10);
+    z-index: 100;
+    user-select: none;
+  }
+  .nav button {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .nav button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+  .nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav .counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-soft);
+    padding: 0 12px;
+    font-variant-numeric: tabular-nums;
+    min-width: 78px;
+    text-align: center;
+  }
+  .nav .home {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: white;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    margin-left: 2px;
+  }
+  .nav .home:hover { background: #005a9e; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 COVER -->
+<section class="slide cover active">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <div style="margin-top:auto;">
+    <div class="accent-line"></div>
+    <div class="meta" style="margin-bottom: 18px;"><span>Formation · 1h</span><span>Niveau · débutant</span></div>
+    <h1>AWS CLI<br>en pratique</h1>
+    <p class="subtitle">Installation, configuration et utilisation de l'interface en ligne de commande d'Amazon Web Services.</p>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 2 SOMMAIRE -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Au programme</h2>
+  <div class="content">
+    <div class="two-col">
+      <div>
+        <h3>Partie 1 — Installation</h3>
+        <ul>
+          <li>Qu'est-ce que l'AWS CLI ?</li>
+          <li>macOS — Homebrew, installeur natif</li>
+          <li>Linux — distributions, ARM vs x86</li>
+          <li>Windows — MSI, winget, WSL</li>
+          <li>Docker, CloudShell, CI/CD</li>
+          <li>Mise à jour et auto-complétion</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Partie 2 — Utilisation</h3>
+        <ul>
+          <li>Configuration et profils</li>
+          <li>Anatomie d'une commande</li>
+          <li>Formats de sortie</li>
+          <li>IAM, S3, EC2, DynamoDB</li>
+          <li>JMESPath et scripting</li>
+          <li>Bonnes pratiques de sécurité</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 3 DIVIDER PARTIE 1 -->
+<section class="slide divider">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <div class="chip">PARTIE 1</div>
+  <div class="accent-line"></div>
+  <h1 class="section-title">Installation<br>multi-environnement</h1>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 4 QU'EST-CE QUE -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Qu'est-ce que l'AWS CLI&nbsp;?</h2>
+  <div class="content">
+    <p>L'<strong>AWS Command Line Interface</strong> est un outil unifié pour piloter tous les services AWS depuis un terminal. C'est une <strong>alternative à la console web</strong> qui appelle les mêmes API REST sous-jacentes.</p>
+    <div class="two-col" style="margin-top: 4px;">
+      <div class="card">
+        <h3>POURQUOI L'UTILISER</h3>
+        <ul style="margin-top: 8px;">
+          <li>Automatisation de tâches répétitives</li>
+          <li>Scripting (bash, CI/CD pipelines)</li>
+          <li>Reproductibilité (vs clics manuels)</li>
+          <li>Plus rapide que la console pour les experts</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>DEUX VERSIONS</h3>
+        <p style="margin-top: 8px;"><span class="tag ok">v2</span> recommandée — installeur natif, support SSO, performances accrues</p>
+        <p style="margin-top: 12px;"><span class="tag warn">v1</span> obsolète — basée sur Python, encore présente sur d'anciens systèmes</p>
+        <p style="margin-top: 12px; font-size: 13px; color: var(--ink-mute);">Pour vérifier : <code>aws --version</code></p>
+      </div>
+    </div>
+    <div class="callout">
+      <p><strong>Cette formation cible la v2</strong> exclusivement. Si vous avez la v1, désinstallez-la avant de continuer.</p>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 5 INSTALLATION macOS -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Installation — macOS</h2>
+  <div class="content">
+    <div class="two-col">
+      <div class="card with-icon">
+        <div class="icon">brew</div>
+        <h3>HOMEBREW (recommandé)</h3>
+        <p>Installe et met à jour avec le reste du système. Idéal sur un poste de développement.</p>
+        <pre><span class="o">brew</span> install awscli
+<span class="c"># Mise à jour ultérieure</span>
+<span class="o">brew</span> upgrade awscli</pre>
+      </div>
+      <div class="card with-icon">
+        <div class="icon">.pkg</div>
+        <h3>INSTALLEUR OFFICIEL</h3>
+        <p>Package signé par AWS, pas besoin de Homebrew.</p>
+        <pre><span class="o">curl</span> <span class="s">"https://awscli.amazonaws.com/AWSCLIV2.pkg"</span> \
+  <span class="a">-o</span> AWSCLIV2.pkg
+<span class="o">sudo</span> installer <span class="a">-pkg</span> AWSCLIV2.pkg <span class="a">-target</span> /</pre>
+      </div>
+    </div>
+    <div class="two-col">
+      <div>
+        <h3>Apple Silicon (M1/M2/M3)</h3>
+        <p style="font-size: 13.5px;">Les deux méthodes fonctionnent nativement en ARM64. Homebrew installe dans <code>/opt/homebrew</code>, le PKG dans <code>/usr/local/aws-cli</code>.</p>
+      </div>
+      <div>
+        <h3>Vérification</h3>
+        <pre style="font-size: 11.5px;"><span class="o">$</span> aws --version
+aws-cli/2.17.42 Python/3.12.6 Darwin/24.2.0</pre>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 6 INSTALLATION LINUX -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Installation — Linux</h2>
+  <div class="content">
+    <p>AWS ne livre pas de package <code>apt</code> ou <code>yum</code> officiel : la méthode universelle est l'<strong>installeur bundle</strong> via zip. Adapter l'architecture selon votre CPU.</p>
+    <div class="two-col">
+      <div class="card with-icon">
+        <div class="icon">x86</div>
+        <h3>x86_64 / amd64</h3>
+        <pre><span class="o">curl</span> <span class="s">"https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"</span> <span class="a">-o</span> awscliv2.zip
+<span class="o">unzip</span> awscliv2.zip
+<span class="o">sudo</span> ./aws/install</pre>
+      </div>
+      <div class="card with-icon">
+        <div class="icon">ARM</div>
+        <h3>aarch64 (Graviton, RPi)</h3>
+        <pre><span class="o">curl</span> <span class="s">"https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip"</span> <span class="a">-o</span> awscliv2.zip
+<span class="o">unzip</span> awscliv2.zip
+<span class="o">sudo</span> ./aws/install</pre>
+      </div>
+    </div>
+    <h3>Distros et prérequis</h3>
+    <table>
+      <thead><tr><th>Distribution</th><th>Installer les prérequis</th></tr></thead>
+      <tbody>
+        <tr><td>Ubuntu / Debian</td><td><code>sudo apt install unzip curl -y</code></td></tr>
+        <tr><td>Fedora / RHEL / Rocky</td><td><code>sudo dnf install unzip curl -y</code></td></tr>
+        <tr><td>Alpine (musl)</td><td>Utiliser l'image Docker AWS CLI (binaires officiels en glibc)</td></tr>
+        <tr><td>Arch / Manjaro</td><td><code>sudo pacman -S aws-cli-v2</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 7 INSTALLATION WINDOWS -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Installation — Windows</h2>
+  <div class="content">
+    <div class="three-col">
+      <div class="card with-icon">
+        <div class="icon">MSI</div>
+        <h3>INSTALLEUR MSI</h3>
+        <p>Téléchargement direct depuis awscli.amazonaws.com.</p>
+        <pre style="font-size: 11px;"><span class="c"># PowerShell admin</span>
+<span class="o">msiexec.exe</span> /i <span class="s">"https://awscli.amazonaws.com/AWSCLIV2.msi"</span></pre>
+      </div>
+      <div class="card with-icon">
+        <div class="icon">WG</div>
+        <h3>WINGET</h3>
+        <p>Gestionnaire de paquets officiel intégré à Windows 10/11.</p>
+        <pre style="font-size: 11px;"><span class="o">winget</span> install Amazon.AWSCLI</pre>
+      </div>
+      <div class="card with-icon">
+        <div class="icon">WSL</div>
+        <h3>WSL2</h3>
+        <p>Pour scripter en bash, installer dans une distro Linux.</p>
+        <pre style="font-size: 11px;"><span class="o">wsl</span> <span class="a">--install</span> <span class="a">-d</span> Ubuntu
+<span class="c"># Puis méthode Linux</span></pre>
+      </div>
+    </div>
+    <h3>Choisir son terminal</h3>
+    <div class="two-col">
+      <div>
+        <ul>
+          <li><strong>PowerShell 7+</strong> — par défaut, syntaxe différente de Bash (<code>$env:VAR</code> au lieu de <code>export</code>)</li>
+          <li><strong>Windows Terminal</strong> — multi-onglets, recommandé pour le développement</li>
+          <li><strong>Git Bash</strong> — syntaxe Bash native, livré avec Git for Windows</li>
+        </ul>
+      </div>
+      <div class="callout" style="align-self: start;">
+        <p><strong>Conseil</strong> : pour suivre une formation orientée Linux/macOS sans friction, installer via <strong>WSL2</strong> et travailler dans une Ubuntu. Les commandes copiées-collées fonctionneront telles quelles.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 8 SANS RIEN INSTALLER -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Sans rien installer</h2>
+  <div class="content">
+    <p>Trois alternatives quand vous ne voulez pas (ou ne pouvez pas) installer la CLI sur votre poste.</p>
+    <div class="three-col">
+      <div class="card with-icon">
+        <div class="icon">DKR</div>
+        <h3>DOCKER</h3>
+        <p>Image officielle AWS, parfaite pour des environnements éphémères et la reproductibilité.</p>
+        <pre style="font-size: 10.5px;"><span class="o">docker</span> run <span class="a">--rm</span> <span class="a">-it</span> \
+  <span class="a">-v</span> ~/.aws:/root/.aws \
+  amazon/aws-cli s3 ls</pre>
+      </div>
+      <div class="card with-icon">
+        <div class="icon">CSH</div>
+        <h3>CLOUDSHELL</h3>
+        <p>Shell pré-configuré dans la console AWS, gratuit, avec 1 Go de stockage persistant par région.</p>
+        <p style="font-size: 13px; margin-top: 8px;">Console AWS → icône <code>&gt;_</code> en haut</p>
+      </div>
+      <div class="card with-icon">
+        <div class="icon">CI</div>
+        <h3>CI / CD</h3>
+        <p>Pré-installé sur GitHub Actions Ubuntu, GitLab Runners, AWS CodeBuild.</p>
+        <pre style="font-size: 10.5px;"><span class="c"># GitHub Actions</span>
+<span class="k">- uses:</span> aws-actions/configure-aws-credentials@v4</pre>
+      </div>
+    </div>
+    <h3>Conteneuriser proprement avec un alias</h3>
+    <pre><span class="c"># Ajouter à ~/.bashrc ou ~/.zshrc</span>
+<span class="o">alias</span> aws=<span class="s">'docker run --rm -it -v $HOME/.aws:/root/.aws -v $PWD:/aws amazon/aws-cli'</span>
+
+<span class="c"># Utilisation ensuite transparente</span>
+<span class="o">aws</span> sts get-caller-identity</pre>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 9 MISE À JOUR ET COMPLÉTION -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Mise à jour et complétion</h2>
+  <div class="content">
+    <div class="two-col">
+      <div>
+        <h3>Mettre à jour la CLI</h3>
+        <p style="font-size: 13.5px; margin-bottom: 10px;">AWS publie une nouvelle version toutes les 1-2 semaines. Selon la méthode d'installation :</p>
+        <table>
+          <thead><tr><th>OS / méthode</th><th>Commande</th></tr></thead>
+          <tbody>
+            <tr><td>macOS Homebrew</td><td><code>brew upgrade awscli</code></td></tr>
+            <tr><td>macOS / Linux PKG</td><td>Relancer l'installeur</td></tr>
+            <tr><td>Linux zip</td><td><code>./aws/install --update</code></td></tr>
+            <tr><td>Windows MSI</td><td>Réinstaller la dernière .msi</td></tr>
+            <tr><td>Windows winget</td><td><code>winget upgrade Amazon.AWSCLI</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Activer l'auto-complétion bash/zsh</h3>
+        <p style="font-size: 13.5px;">Sur Linux/macOS, ajouter dans <code>~/.bashrc</code> ou <code>~/.zshrc</code> :</p>
+        <pre style="font-size: 11.5px;"><span class="c"># Localiser le complete script</span>
+<span class="o">which</span> aws_completer
+<span class="c"># /usr/local/bin/aws_completer</span>
+
+<span class="c"># Bash</span>
+<span class="o">complete</span> <span class="a">-C</span> <span class="s">'/usr/local/bin/aws_completer'</span> aws
+
+<span class="c"># Zsh</span>
+<span class="o">autoload</span> bashcompinit && bashcompinit
+<span class="o">complete</span> <span class="a">-C</span> <span class="s">'/usr/local/bin/aws_completer'</span> aws</pre>
+        <p style="font-size: 12.5px; margin-top: 10px; color: var(--ink-mute);">Tab après <code>aws s3 </code> propose les sous-commandes disponibles.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 10 DIVIDER PARTIE 2 -->
+<section class="slide divider">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <div class="chip">PARTIE 2</div>
+  <div class="accent-line"></div>
+  <h1 class="section-title">Utilisation</h1>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 11 CONFIG -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Configuration initiale</h2>
+  <div class="content">
+    <p>La commande interactive <code>aws configure</code> demande quatre informations et les stocke dans <code>~/.aws/</code>.</p>
+    <pre data-label="configuration" class="with-label"><span class="o">$</span> aws configure
+AWS Access Key ID [None]: <span class="s">AKIA...</span>
+AWS Secret Access Key [None]: <span class="s">wJalrXUt...</span>
+Default region name [None]: <span class="s">eu-west-3</span>
+Default output format [None]: <span class="s">json</span></pre>
+    <div class="two-col">
+      <div class="card">
+        <h3><code>~/.aws/credentials</code></h3>
+        <pre style="background: var(--line-soft); color: var(--ink); font-size: 11.5px; padding: 12px;"><span class="c">[default]</span>
+aws_access_key_id = AKIA...
+aws_secret_access_key = wJal...</pre>
+      </div>
+      <div class="card">
+        <h3><code>~/.aws/config</code></h3>
+        <pre style="background: var(--line-soft); color: var(--ink); font-size: 11.5px; padding: 12px;"><span class="c">[default]</span>
+region = eu-west-3
+output = json</pre>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 12 PROFILS -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Profils multiples</h2>
+  <div class="content">
+    <p>Un développeur jongle souvent entre plusieurs comptes : <strong>perso</strong>, <strong>client A</strong>, <strong>client B</strong>, <strong>prod</strong>, <strong>dev</strong>... Les profils permettent de basculer sans réauthentifier.</p>
+    <pre data-label="création" class="with-label"><span class="o">$</span> aws configure <span class="a">--profile</span> utopios-prod
+AWS Access Key ID [None]: <span class="s">AKIA...</span>
+<span class="c"># ... etc</span></pre>
+    <p><strong>Trois façons</strong> de choisir un profil au moment de l'appel :</p>
+    <pre><span class="c"># 1. Flag --profile (à chaque commande)</span>
+<span class="o">aws</span> s3 ls <span class="a">--profile</span> utopios-prod
+
+<span class="c"># 2. Variable d'environnement (toute la session shell)</span>
+<span class="o">export</span> AWS_PROFILE=utopios-prod
+<span class="o">aws</span> s3 ls
+
+<span class="c"># 3. Profil par défaut (~/.aws/config sans nom de profil)</span>
+<span class="o">aws</span> s3 ls   <span class="c"># utilise [default]</span></pre>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 13 ANATOMIE -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Anatomie d'une commande</h2>
+  <div class="content">
+    <p>Toutes les commandes AWS CLI suivent une grammaire en <strong>quatre niveaux</strong> :</p>
+    <pre style="font-size: 17px; padding: 26px;"><span class="o">aws</span> <span class="k">&lt;service&gt;</span> <span class="a">&lt;opération&gt;</span> <span class="s">[paramètres]</span> <span class="c">[options globales]</span></pre>
+    <div class="two-col">
+      <div class="card">
+        <h3>EXEMPLE CONCRET</h3>
+        <pre style="font-size: 12px; margin-top: 8px;"><span class="o">aws</span> <span class="k">s3api</span> <span class="a">list-objects-v2</span> \
+  <span class="s">--bucket</span> mon-bucket \
+  <span class="s">--prefix</span> photos/ \
+  <span class="c">--region eu-west-3</span></pre>
+      </div>
+      <div>
+        <h3>DÉCORTIQUÉ</h3>
+        <ul style="font-size: 14px;">
+          <li><code>s3api</code> — le service (S3 bas-niveau)</li>
+          <li><code>list-objects-v2</code> — l'opération</li>
+          <li><code>--bucket</code>, <code>--prefix</code> — paramètres de l'opération</li>
+          <li><code>--region</code> — option globale (valable partout)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <p><strong>Aide intégrée à tous les niveaux</strong> : <code>aws help</code>, <code>aws s3 help</code>, <code>aws s3 cp help</code> — exhaustif et hors-ligne.</p>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 14 FORMATS -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Formats de sortie</h2>
+  <div class="content">
+    <p>Quatre formats au choix via <code>--output</code> ou la config par défaut. Chacun a son usage.</p>
+    <div class="two-col">
+      <div>
+        <h3>JSON <span class="tag">défaut</span></h3>
+        <pre style="font-size: 11px;"><span class="o">$</span> aws iam list-users <span class="a">--output</span> json
+{
+  <span class="k">"Users"</span>: [
+    {
+      <span class="k">"UserName"</span>: <span class="s">"alice"</span>,
+      <span class="k">"UserId"</span>: <span class="s">"AIDA..."</span>
+    }
+  ]
+}</pre>
+        <p style="font-size: 12.5px; margin-top: 8px;">→ pour le scripting (avec <code>jq</code>)</p>
+      </div>
+      <div>
+        <h3>TABLE <span class="tag dark">humain</span></h3>
+        <pre style="font-size: 11px;"><span class="o">$</span> aws iam list-users <span class="a">--output</span> table
+<span class="c">-----------------------------------</span>
+<span class="c">|           ListUsers            |</span>
+<span class="c">+----------+--------------------+</span>
+<span class="c">|  alice   |  AIDA1234567890... |</span>
+<span class="c">|  bob     |  AIDA0987654321... |</span>
+<span class="c">+----------+--------------------+</span></pre>
+        <p style="font-size: 12.5px; margin-top: 8px;">→ pour la lecture rapide</p>
+      </div>
+    </div>
+    <div class="two-col">
+      <div>
+        <h3>TEXT <span class="tag dark">scripts</span></h3>
+        <pre style="font-size: 11px;"><span class="o">$</span> aws iam list-users <span class="a">--output</span> text
+alice    AIDA1234567890...
+bob      AIDA0987654321...</pre>
+        <p style="font-size: 12.5px; margin-top: 8px;">→ pour piper dans <code>awk</code>, <code>cut</code></p>
+      </div>
+      <div>
+        <h3>YAML <span class="tag cyan">v2</span></h3>
+        <pre style="font-size: 11px;"><span class="o">$</span> aws iam list-users <span class="a">--output</span> yaml
+<span class="k">Users:</span>
+<span class="a">- UserName:</span> <span class="s">alice</span>
+  <span class="a">UserId:</span> AIDA...</pre>
+        <p style="font-size: 12.5px; margin-top: 8px;">→ équivalent YAML du JSON</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 15 IAM -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">IAM — l'identité avant tout</h2>
+  <div class="content">
+    <p>La toute première commande à connaître : elle valide que vos credentials fonctionnent et identifie qui vous êtes.</p>
+    <pre data-label="vérification" class="with-label"><span class="o">$</span> aws sts get-caller-identity
+{
+  <span class="k">"UserId"</span>: <span class="s">"AIDAEXAMPLEUSER"</span>,
+  <span class="k">"Account"</span>: <span class="s">"123456789012"</span>,
+  <span class="k">"Arn"</span>: <span class="s">"arn:aws:iam::123456789012:user/alice"</span>
+}</pre>
+    <h3>QUELQUES COMMANDES IAM UTILES</h3>
+    <pre><span class="c"># Lister les utilisateurs</span>
+<span class="o">aws</span> iam list-users
+
+<span class="c"># Voir les policies attachées à un user</span>
+<span class="o">aws</span> iam list-attached-user-policies <span class="a">--user-name</span> alice
+
+<span class="c"># Créer une access key</span>
+<span class="o">aws</span> iam create-access-key <span class="a">--user-name</span> alice</pre>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 16 S3 -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">S3 — deux niveaux d'API</h2>
+  <div class="content">
+    <div class="two-col">
+      <div class="card">
+        <h3><code>aws s3</code> · haut niveau</h3>
+        <pre style="font-size: 12px; margin-top: 8px;"><span class="c"># Lister les buckets</span>
+<span class="o">aws</span> s3 ls
+
+<span class="c"># Copier un fichier</span>
+<span class="o">aws</span> s3 cp file.txt s3://mon-bucket/
+
+<span class="c"># Sync de dossier</span>
+<span class="o">aws</span> s3 sync ./dist s3://mon-bucket/</pre>
+        <p style="font-size: 12.5px; margin-top: 12px;">→ inspiré d'<code>scp</code> / <code>rsync</code>, pratique au quotidien</p>
+      </div>
+      <div class="card">
+        <h3><code>aws s3api</code> · bas niveau</h3>
+        <pre style="font-size: 12px; margin-top: 8px;"><span class="c"># Créer un bucket</span>
+<span class="o">aws</span> s3api create-bucket \
+  <span class="a">--bucket</span> mon-bucket \
+  <span class="a">--region</span> eu-west-3
+
+<span class="c"># Activer le versioning</span>
+<span class="o">aws</span> s3api put-bucket-versioning \
+  <span class="a">--bucket</span> mon-bucket \
+  <span class="a">--versioning-configuration</span> Status=Enabled</pre>
+        <p style="font-size: 12.5px; margin-top: 12px;">→ correspondance directe avec l'API REST</p>
+      </div>
+    </div>
+    <div class="callout">
+      <p><strong>Règle</strong> : <code>aws s3</code> pour les fichiers, <code>aws s3api</code> pour la configuration des buckets et les opérations fines.</p>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 17 EC2 + DYNAMODB -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Tour d'horizon de services</h2>
+  <div class="content">
+    <div class="two-col">
+      <div>
+        <h3>EC2 — instances de calcul</h3>
+        <pre style="font-size: 12px;"><span class="c"># Lister les instances</span>
+<span class="o">aws</span> ec2 describe-instances
+
+<span class="c"># Démarrer / arrêter</span>
+<span class="o">aws</span> ec2 start-instances <span class="a">--instance-ids</span> i-abc
+<span class="o">aws</span> ec2 stop-instances  <span class="a">--instance-ids</span> i-abc
+
+<span class="c"># Lister les AMI disponibles</span>
+<span class="o">aws</span> ec2 describe-images <span class="a">--owners</span> amazon</pre>
+      </div>
+      <div>
+        <h3>DynamoDB — base NoSQL</h3>
+        <pre style="font-size: 12px;"><span class="c"># Lister les tables</span>
+<span class="o">aws</span> dynamodb list-tables
+
+<span class="c"># Décrire une table</span>
+<span class="o">aws</span> dynamodb describe-table <span class="a">--table-name</span> users
+
+<span class="c"># Scanner (à éviter en prod !)</span>
+<span class="o">aws</span> dynamodb scan <span class="a">--table-name</span> users</pre>
+      </div>
+    </div>
+    <p style="margin-top: 8px;">Chaque service AWS a sa <strong>sous-commande dédiée</strong> avec parfois 50 à 200 opérations. Tout est documenté via <code>aws &lt;service&gt; help</code> et sur <code>docs.aws.amazon.com/cli</code>.</p>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 18 JMESPath -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Filtrer avec <code>--query</code> (JMESPath)</h2>
+  <div class="content">
+    <p><strong>JMESPath</strong> est un langage d'extraction JSON intégré à l'AWS CLI. Il évite d'avoir à piper dans <code>jq</code> pour des cas simples.</p>
+    <pre data-label="exemples progressifs" class="with-label"><span class="c"># Récupérer juste l'ARN de mon identité</span>
+<span class="o">aws</span> sts get-caller-identity <span class="a">--query</span> <span class="s">'Arn'</span>
+
+<span class="c"># Extraire les noms d'utilisateurs en liste simple</span>
+<span class="o">aws</span> iam list-users <span class="a">--query</span> <span class="s">'Users[].UserName'</span>
+
+<span class="c"># Filtrer les instances EC2 en cours d'exécution</span>
+<span class="o">aws</span> ec2 describe-instances \
+  <span class="a">--query</span> <span class="s">'Reservations[].Instances[?State.Name==`running`].InstanceId'</span>
+
+<span class="c"># Combiner avec --output text pour piper</span>
+<span class="o">aws</span> ec2 describe-instances <span class="a">--query</span> <span class="s">'...'</span> <span class="a">--output</span> text \
+  | xargs -I {} <span class="o">aws</span> ec2 stop-instances <span class="a">--instance-ids</span> {}</pre>
+    <div class="callout">
+      <p><strong>Apprentissage</strong> : <code>jmespath.org/tutorial.html</code> · syntaxe similaire à du XPath/JSONPath, très puissant pour les scripts.</p>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 19 SCRIPTING -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Scripter intelligemment</h2>
+  <div class="content">
+    <p>Quatre patterns pour intégrer la CLI dans des scripts Bash robustes.</p>
+    <pre data-label="patterns" class="with-label" style="font-size: 12.5px;"><span class="c"># 1. Stocker un résultat dans une variable</span>
+<span class="k">ACCOUNT_ID</span>=$(aws sts get-caller-identity <span class="a">--query</span> Account <span class="a">--output</span> text)
+<span class="o">echo</span> <span class="s">"Mon compte : $ACCOUNT_ID"</span>
+
+<span class="c"># 2. Boucler sur une liste</span>
+<span class="k">for</span> bucket <span class="k">in</span> $(aws s3 ls <span class="a">--output</span> text | awk <span class="s">'{print $3}'</span>); <span class="k">do</span>
+  <span class="o">echo</span> <span class="s">"Traitement de $bucket"</span>
+<span class="k">done</span>
+
+<span class="c"># 3. Vérifier l'existence d'une ressource (exit code 0 = OK)</span>
+<span class="k">if</span> <span class="o">aws</span> s3api head-bucket <span class="a">--bucket</span> mon-bucket 2&gt;/dev/null; <span class="k">then</span>
+  <span class="o">echo</span> <span class="s">"Bucket existe"</span>
+<span class="k">fi</span>
+
+<span class="c"># 4. Gérer les erreurs : set -e + exit code</span>
+<span class="o">set</span> <span class="a">-euo</span> pipefail
+<span class="o">aws</span> dynamodb create-table <span class="a">--table-name</span> <span class="s">$TBL</span> <span class="a">--cli-input-json</span> file://spec.json</pre>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 20 SÉCURITÉ -->
+<section class="slide">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h2 class="slide-title">Bonnes pratiques de sécurité</h2>
+  <div class="content">
+    <div class="two-col">
+      <div>
+        <h3>À FAIRE <span class="tag ok">✓</span></h3>
+        <ul>
+          <li>Utiliser des <strong>profils nommés</strong>, pas des credentials globales</li>
+          <li>Préférer <strong>AWS SSO / Identity Center</strong> aux clés statiques</li>
+          <li>Activer le <strong>MFA</strong> sur les comptes</li>
+          <li>Faire tourner les access keys périodiquement</li>
+          <li>Pour CI/CD : <strong>OIDC</strong> ou rôles IAM, pas de clés en secrets</li>
+        </ul>
+      </div>
+      <div>
+        <h3>À ÉVITER <span class="tag warn">✗</span></h3>
+        <ul>
+          <li>Commiter <code>~/.aws/credentials</code> sur Git</li>
+          <li>Hardcoder des clés dans des scripts</li>
+          <li>Utiliser le user <code>root</code> du compte AWS</li>
+          <li>Partager un profil entre plusieurs personnes</li>
+          <li>Laisser des access keys inactives depuis &gt; 90 jours</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <p><strong>Le réflexe à acquérir</strong> : avant chaque commande potentiellement destructive, vérifier le profil actif avec <code>aws sts get-caller-identity</code>. Une seconde d'inattention sur le mauvais compte peut coûter cher.</p>
+    </div>
+  </div>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+<!-- 21 CLOSING -->
+<section class="slide closing">
+  <div class="brand"><div class="u">U</div><b>Utopios</b> · AWS CLI</div>
+  <h1>Merci.</h1>
+  <div class="accent-line"></div>
+  <p>Questions, retours d'expérience, cas concrets ?</p>
+  <div class="footer"><span>utopios.com</span><span class="pgn">__SLIDE_PN__ / __TOTAL__</span></div>
+</section>
+
+</div>
+
+<!-- Navigation visible -->
+<div class="nav">
+  <button id="prev" title="Précédent (←)">◀</button>
+  <span class="counter" id="counter">01 / __TOTAL__</span>
+  <button id="next" title="Suivant (→)">▶</button>
+  <button class="home" id="home" title="Première slide">⌂</button>
+</div>
+
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  slides.forEach((slide, idx) => {
+    slide.innerHTML = slide.innerHTML
+      .replace(/__SLIDE_PN__/g, String(idx + 1).padStart(2, '0'))
+      .replace(/__TOTAL__/g, String(total).padStart(2, '0'));
+  });
+
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const homeBtn = document.getElementById('home');
+  const counter = document.getElementById('counter');
+  counter.textContent = '01 / ' + String(total).padStart(2, '0');
+
+  function updateCounter() {
+    counter.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    prevBtn.disabled = (current === 0);
+    nextBtn.disabled = (current === total - 1);
+  }
+
+  function show(n) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(total - 1, n));
+    slides[current].classList.add('active');
+    updateCounter();
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  homeBtn.addEventListener('click', () => show(0));
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(total - 1); }
+  });
+
+  updateCounter();
+})();
+</script>
+</body>
+</html>
